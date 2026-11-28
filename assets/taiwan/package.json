@@ -39,6 +39,18 @@
       "file": "photos/mianyue7.jpg"
     }
   ],
-  "approval": null,
-  "publishedRelease": "2"
+  "approval": {
+    "metadataSha256": "8e1238e143c4399d67341d7d7590e3ddb2f135f1bf031bcb795bd44ba43627ac",
+    "sources": {
+      "photos/mianyue.jpg": "0d210eadb7c14b66101a16edc6ea9c57c53fe4c70039d54a3d29fc12c1b845cb",
+      "photos/mianyue2.jpg": "010179e8a64bb22fe79cacfad50ec5463136ffb503abc3f0ecf44d0dcc7c922d",
+      "photos/mianyue3.jpg": "9d13bba7190ac42168a9d55480900b6d22dc476e08cda0c71b1ac600a25bf462",
+      "photos/mianyue4.jpg": "dfe28402f902fba03e2be8d45c38051ce53dfee4161fe87ff91dfc3d264c274b",
+      "photos/mianyue5.jpg": "233af542867216edfdeb8840ef72902c3e94277e5a560d511ab15cc6bdd5a51a",
+      "photos/mianyue6.jpg": "1e36be34b31b8fb46a7f92413bbb8187c3a3ba66d5417ab40132f5ab33973682",
+      "photos/mianyue7.jpg": "4d433f6fed6844e78d49417954b3c743017adcf060ba56c2a5bfa61eec809bc5"
+    },
+    "approvedAt": "2026-11-28T20:59:27+00:00"
+  },
+  "publishedRelease": "3"
 }

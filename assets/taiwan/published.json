@@ -1,5 +1,5 @@
 {
-  "release": "2",
+  "release": "3",
   "moods": [
     {
       "id": "misty",
@@ -10,6 +10,16 @@
       "id": "quiet",
       "title": "Quiet",
       "summary": "Still air and soft ground."
+    },
+    {
+      "id": "open",
+      "title": "Open",
+      "summary": "Wide light and a long view."
+    },
+    {
+      "id": "mysterious",
+      "title": "Mysterious",
+      "summary": "Deep shadows and glimpses of what lies beyond."
     }
   ],
   "sceneries": [
@@ -18,6 +28,12 @@
       "title": "Railway",
       "summary": "Rail tracks, bridges and tunnels through the landscape.",
       "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
+    },
+    {
+      "id": "wildlife",
+      "title": "Wildlife",
+      "summary": "Wild animals in their natural surroundings.",
+      "story": ""
     }
   ],
   "trails": [
@@ -28,7 +44,12 @@
       "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
       "photoIds": [
         "mianyue",
-        "mianyue2"
+        "mianyue2",
+        "mianyue3",
+        "mianyue4",
+        "mianyue5",
+        "mianyue6",
+        "mianyue7"
       ]
     }
   ]
