@@ -20,7 +20,13 @@ from trailpublish.model import (
 )
 from trailpublish.store import ObjectStore
 from trailpublish.validate import remote_issues
-from trailpublish.registry import mark_published
+from trailpublish.registry import (
+    assemble_registry,
+    contribute_package,
+    export_registry,
+    mark_published,
+    refresh_membership,
+)
 from trailpublish.workspace import approval_problems
 
 JSON_TYPE = "application/json"
@@ -223,6 +229,7 @@ def publish_package(
     _replace_package(catalog, entry)
     catalog["revision"] = _stamp()
     catalog["schemaVersion"] = SCHEMA_VERSION
+    _attach_registry(catalog, folder, store, config)
     try:
         _commit_catalog(store, config.catalog_key(), dump_json(catalog), etag)
     except PreconditionFailed as error:
@@ -307,6 +314,12 @@ def rollback_package(
     entry = _catalog_entry(document)
     _replace_package(catalog, entry)
     catalog["revision"] = _stamp()
+    if isinstance(catalog.get("registry"), dict):
+        catalog["registry"] = refresh_membership(
+            catalog["registry"],
+            package_id,
+            document.get("editorial") or {},
+        )
     try:
         _commit_catalog(store, config.catalog_key(), dump_json(catalog), etag)
     except PreconditionFailed as error:
@@ -330,6 +343,39 @@ def rollback_package(
         catalog_revision=catalog["revision"],
         note=note.strip(),
     )
+
+
+def _attach_registry(catalog: dict, folder: Path, store: ObjectStore, config: PublishConfig) -> None:
+    """Fold this package into the cumulative registry and store it on the catalog write.
+
+    The catalog commit is the only write. A failed commit leaves the previous registry in place.
+    Definitions already in the registry stay when a package is updated or later removed.
+    """
+    prior = catalog.get("registry") if isinstance(catalog.get("registry"), dict) else None
+    registry = assemble_registry(prior=prior)
+    if prior is None:
+        for entry in catalog.get("packages") or []:
+            if not isinstance(entry, dict) or not isinstance(entry.get("metadata"), str):
+                continue
+            if entry.get("id") == load_json(folder / "package.json").get("id"):
+                continue
+            stored = store.get(content_key(config.content_prefix, entry["metadata"]))
+            if stored is None:
+                continue
+            try:
+                document = json.loads(stored.body)
+            except json.JSONDecodeError:
+                continue
+            contribute_package(
+                registry,
+                str(entry.get("id") or "remote"),
+                document.get("editorial") or {},
+                str(entry.get("id") or "remote"),
+            )
+    metadata = load_json(folder / "metadata.json")
+    package_id = str(load_json(folder / "package.json").get("id") or folder.name)
+    contribute_package(registry, package_id, metadata, package_id)
+    catalog["registry"] = export_registry(registry)
 
 
 def read_catalog(store: ObjectStore, config: PublishConfig) -> tuple[dict, str | None]:

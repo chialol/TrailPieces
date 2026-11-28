@@ -8,9 +8,9 @@ Run [`prep_reveal`](../prep_reveal/README.md) first when a photo's pixels change
 ## Where to edit
 
 ```
-shared/source/catalog/moods.json
-shared/source/catalog/sceneries.json
-shared/source/catalog/trails.json
+shared/catalog/moods.json
+shared/catalog/sceneries.json
+shared/catalog/trails.json
 
 shared/source/reveal/mossyrock/meta.json
 ```

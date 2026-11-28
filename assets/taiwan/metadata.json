@@ -7,6 +7,11 @@
       "id": "misty",
       "title": "Misty",
       "summary": "Soft light and forms fading into mist."
+    },
+    {
+      "id": "quiet",
+      "title": "Quiet",
+      "summary": "Still air and soft ground."
     }
   ],
   "sceneries": [
@@ -29,6 +34,18 @@
       "blurb": "Rail tracks pass beneath a weathered stone arch, with a row of concrete openings following the mist-covered mountainside.",
       "story": "This open-sided shelter was built to protect trains from falling rock, but landslides eventually broke through it. The 1999 earthquake and Typhoon Morakot in 2009 severely damaged the Mianyue Line.",
       "sourceFile": "photos/mianyue.jpg"
+    },
+    {
+      "id": "mianyue2",
+      "title": "Rails Beneath the Canopy",
+      "sceneryId": "railway",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "mianyue2",
+      "blurb": "A single track curves between tall tree trunks and a moss-covered hillside, disappearing into the shaded forest.",
+      "story": "Alishan’s upper railway winds through Taiwan’s cloud-forest belt. The railway was originally built to carry timber from these mountains, once home to extensive forests of red and yellow cypress.",
+      "sourceFile": "photos/mianyue2.jpg"
     }
   ],
   "trails": [
@@ -38,7 +55,8 @@
       "summary": "A former logging railway through the cloud-covered mountains of Alishan, Taiwan, with cliffside tunnels and forest bridges.",
       "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
       "photoIds": [
-        "mianyue"
+        "mianyue",
+        "mianyue2"
       ]
     }
   ]

@@ -3,7 +3,7 @@
 Reads tools/transform_metadata/photos/output/metadata.json (or
 tools/transform_metadata/output/metadata.json). Checks it against the photos
 in the app catalog, writes each shared/source/reveal/<id>/meta.json, and
-replaces shared/source/catalog/trails.json with the trails in that file.
+replaces shared/catalog/trails.json with the trails in that file.
 Then runs import_catalog so catalog.json matches.
 
 Every photo in the app catalog must appear exactly once, and on a trail.
@@ -30,7 +30,11 @@ CANDIDATES = (
     HERE / "output" / "metadata.json",
 )
 CATALOG = ROOT / "android" / "app" / "src" / "main" / "assets" / "catalog" / "catalog.json"
-TRAILS = ROOT / "shared" / "source" / "catalog" / "trails.json"
+_trail_candidates = [
+    ROOT / "shared" / "catalog" / "trails.json",
+    ROOT / "shared" / "source" / "catalog" / "trails.json",
+]
+TRAILS = next((path for path in _trail_candidates if path.is_file()), _trail_candidates[0])
 REVEAL = ROOT / "shared" / "source" / "reveal"
 PHOTO_FIELDS = ("title", "sceneryId", "moodIds", "blurb", "story")
 TRAIL_FIELDS = ("id", "title", "summary", "story", "photoIds")

@@ -1,3 +1,16 @@
 {
-  "photos": {}
+  "photos": {
+    "mianyue": {
+      "id": "mianyue",
+      "title": "Mianyue’s Cliffside Gallery",
+      "sceneryId": "railway",
+      "moodIds": [
+        "misty"
+      ],
+      "revealId": "mianyue",
+      "blurb": "Rail tracks pass beneath a weathered stone arch, with a row of concrete openings following the mist-covered mountainside.",
+      "story": "This open-sided shelter was built to protect trains from falling rock, but landslides eventually broke through it. The 1999 earthquake and Typhoon Morakot in 2009 severely damaged the Mianyue Line.",
+      "sourceFile": "photos/mianyue.jpg"
+    }
+  }
 }

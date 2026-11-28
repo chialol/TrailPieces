@@ -112,8 +112,20 @@ def parse_unlock_arg(text: str) -> dict:
     raise PublishError("Unlock must be immediate, puzzles:<count>, or package:<id>")
 
 
+def catalog_dir(root: Path | None = None) -> Path:
+    """Bundled mood, scenery, and trail definitions.
+
+    These live in shared/catalog. shared/source/catalog remains as a fallback.
+    """
+    base = root or repo_root()
+    current = base / "shared" / "catalog"
+    if (current / "moods.json").is_file():
+        return current
+    return base / "shared" / "source" / "catalog"
+
+
 def load_canonical() -> dict:
-    root = repo_root() / "shared" / "source" / "catalog"
+    root = catalog_dir()
     moods = load_json(root / "moods.json").get("moods", [])
     sceneries = load_json(root / "sceneries.json").get("sceneries", [])
     trails = load_json(root / "trails.json").get("trails", [])

@@ -20,6 +20,11 @@
       "id": "wild",
       "title": "Wild",
       "summary": "Moving water and weather."
+    },
+    {
+      "id": "misty",
+      "title": "Misty",
+      "summary": "Soft light and forms fading into mist."
     }
   ],
   "approvedSceneries": [
@@ -52,6 +57,12 @@
       "title": "Canyon",
       "summary": "Rock walls and a river below.",
       "story": "A cut in the rock, with the river at the bottom."
+    },
+    {
+      "id": "railway",
+      "title": "Railway",
+      "summary": "Rail tracks, bridges and tunnels through the landscape.",
+      "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
     }
   ],
   "sharedTrails": [
@@ -143,6 +154,20 @@
           ]
         }
       ]
+    },
+    {
+      "id": "mianyue-line",
+      "title": "Mianyue Line",
+      "summary": "A former logging railway through the cloud-covered mountains of Alishan, Taiwan, with cliffside tunnels and forest bridges.",
+      "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
+      "memberships": [
+        {
+          "packageId": "taiwan",
+          "photoIds": [
+            "mianyue"
+          ]
+        }
+      ]
     }
   ],
   "conflicts": [],
@@ -150,8 +175,8 @@
     {
       "id": "mianyue",
       "sourceFile": "photos/mianyue.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 7853,
       "height": 5464,
       "captureTime": "2026:10:30 17:22:05",
@@ -162,39 +187,102 @@
       },
       "editorial": {
         "id": "mianyue",
+        "title": "Mianyue’s Cliffside Gallery",
+        "sceneryId": "railway",
+        "moodIds": [
+          "misty"
+        ],
+        "revealId": "mianyue",
+        "blurb": "Rail tracks pass beneath a weathered stone arch, with a row of concrete openings following the mist-covered mountainside.",
+        "story": "This open-sided shelter was built to protect trains from falling rock, but landslides eventually broke through it. The 1999 earthquake and Typhoon Morakot in 2009 severely damaged the Mianyue Line.",
+        "sourceFile": "photos/mianyue.jpg"
+      }
+    },
+    {
+      "id": "mianyue2",
+      "sourceFile": "photos/mianyue2.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue2.jpg",
+      "width": 8192,
+      "height": 4400,
+      "captureTime": "2026:11:04 09:28:57",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue2",
         "title": "",
         "sceneryId": "",
         "moodIds": [],
-        "revealId": "mianyue",
+        "revealId": "mianyue2",
         "blurb": "",
         "story": "",
-        "sourceFile": "photos/mianyue.jpg"
+        "sourceFile": "photos/mianyue2.jpg"
       }
     }
   ],
   "reviewPhotoIds": [
+    "mianyue2"
+  ],
+  "approvedPhotoIds": [
     "mianyue"
   ],
-  "approvedPhotoIds": [],
   "returnDocument": {
     "schemaVersion": 1,
     "packageId": "taiwan",
     "version": 1,
-    "moods": [],
-    "sceneries": [],
+    "moods": [
+      {
+        "id": "misty",
+        "title": "Misty",
+        "summary": "Soft light and forms fading into mist."
+      }
+    ],
+    "sceneries": [
+      {
+        "id": "railway",
+        "title": "Railway",
+        "summary": "Rail tracks, bridges and tunnels through the landscape.",
+        "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
+      }
+    ],
     "photos": [
       {
         "id": "mianyue",
+        "title": "Mianyue’s Cliffside Gallery",
+        "sceneryId": "railway",
+        "moodIds": [
+          "misty"
+        ],
+        "revealId": "mianyue",
+        "blurb": "Rail tracks pass beneath a weathered stone arch, with a row of concrete openings following the mist-covered mountainside.",
+        "story": "This open-sided shelter was built to protect trains from falling rock, but landslides eventually broke through it. The 1999 earthquake and Typhoon Morakot in 2009 severely damaged the Mianyue Line.",
+        "sourceFile": "photos/mianyue.jpg"
+      },
+      {
+        "id": "mianyue2",
         "title": "",
         "sceneryId": "",
         "moodIds": [],
-        "revealId": "mianyue",
+        "revealId": "mianyue2",
         "blurb": "",
         "story": "",
-        "sourceFile": "photos/mianyue.jpg"
+        "sourceFile": "photos/mianyue2.jpg"
       }
     ],
-    "trails": []
+    "trails": [
+      {
+        "id": "mianyue-line",
+        "title": "Mianyue Line",
+        "summary": "A former logging railway through the cloud-covered mountains of Alishan, Taiwan, with cliffside tunnels and forest bridges.",
+        "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
+        "photoIds": [
+          "mianyue"
+        ]
+      }
+    ]
   },
   "output": {
     "file": "metadata.json",

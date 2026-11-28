@@ -69,9 +69,9 @@ The folder name is the photo id. Optional `revealId` overrides the asset folder 
 Registries, edited when adding a mood, scenery, or trail — not when only retagging one photo’s blurb:
 
 ```
-shared/source/catalog/moods.json
-shared/source/catalog/sceneries.json
-shared/source/catalog/trails.json
+shared/catalog/moods.json
+shared/catalog/sceneries.json
+shared/catalog/trails.json
 ```
 
 ```json

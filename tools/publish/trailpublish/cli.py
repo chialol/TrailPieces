@@ -10,6 +10,7 @@ from trailpublish.model import parse_unlock_arg
 from trailpublish.publishing import list_packages, publish_package, rollback_package
 from trailpublish.store import open_s3_store
 from trailpublish.validate import local_issues
+from trailpublish.registry import load_prior_registry
 from trailpublish.workspace import PrepareOptions, approve, import_review, prepare
 
 
@@ -110,6 +111,9 @@ def _prepare(args) -> int:
     set_details = any(value is not None for value in (args.title, args.description, args.unlock, args.order, args.min_app_version))
     if not existing.exists():
         set_details = True
+    prior, remote_notes = load_prior_registry()
+    for note in remote_notes:
+        print(f"warning: {note}")
     report = prepare(
         folder,
         PrepareOptions(
@@ -123,6 +127,7 @@ def _prepare(args) -> int:
             min_app_version=args.min_app_version,
             review_all=args.all,
             set_details=set_details or not existing.exists(),
+            prior_registry=prior,
         ),
     )
     print(f"Prepared {report.package_id} with {len(report.photo_ids)} photos.")

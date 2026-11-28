@@ -13,7 +13,7 @@ description: >-
 
 The agent only seeds `meta.json`. The person cuts the photo and runs the finish sequence themselves. Seeding does not create pieces, does not require `photo-bw`, and does not install the app.
 
-The destination is **Walk a trail**. A photo appears there when its id is in some trail's `photoIds` in `shared/source/catalog/trails.json`, `import_catalog` has written `android/app/src/main/assets/catalog/catalog.json`, and the scene assets exist.
+The destination is **Walk a trail**. A photo appears there when its id is in some trail's `photoIds` in `shared/catalog/trails.json`, `import_catalog` has written `android/app/src/main/assets/catalog/catalog.json`, and the scene assets exist.
 
 Use `tools/chop_puzzle/.venv/Scripts/python` when `python` cannot import PIL. Paths below are from the repo root. PowerShell: separate commands, no `&&`.
 
@@ -42,7 +42,7 @@ tools/chop_puzzle/.venv/Scripts/python tools/stage_reveal/stage_reveal.py inspec
 
 Omit `story` when you do not know a concrete fact. Omit `revealId` unless the asset folder differs from the photo id.
 
-7. Put the photo on a trail in `shared/source/catalog/trails.json`. A trail is the place, the way a mood is the feeling. If a trail is already that place, append the photo id to its `photoIds` when it is missing. If none is, add one trail and do not change the others. The id is lowercase letters and digits (`smithrock`). The title is the place name (`Smith Rock`). The summary is one short line in the same voice as the other trails. Add `story` only when you know a concrete fact. `photoIds` lists this photo, or this photo appended to the existing list. Do not leave the photo off every trail. Do not add it to an unrelated trail.
+7. Put the photo on a trail in `shared/catalog/trails.json`. A trail is the place, the way a mood is the feeling. If a trail is already that place, append the photo id to its `photoIds` when it is missing. If none is, add one trail and do not change the others. The id is lowercase letters and digits (`smithrock`). The title is the place name (`Smith Rock`). The summary is one short line in the same voice as the other trails. Add `story` only when you know a concrete fact. `photoIds` lists this photo, or this photo appended to the existing list. Do not leave the photo off every trail. Do not add it to an unrelated trail.
 8. Run `check` with the same interpreter and folder. It must print `ok <photo-id>`. Fix the file until it does.
 9. Tell the user the fields, then end with [After seeding](#after-seeding). Do not ask what to run next. Do not ask a pile of other questions.
 
@@ -96,6 +96,6 @@ Match the existing meta voice. A blurb is one concrete line: "A shaded boulder u
 
 ## Scenery
 
-Add the scenery to `shared/source/catalog/sceneries.json` and to `embedded.sceneries` in `tools/trace_pieces/index.html`. Use the same object in both places. The id is lowercase letters and digits. Summary and story stay as short as the other sceneries. The menu has to show that same id.
+Add the scenery to `shared/catalog/sceneries.json` and to `embedded.sceneries` in `tools/trace_pieces/index.html`. Use the same object in both places. The id is lowercase letters and digits. Summary and story stay as short as the other sceneries. The menu has to show that same id.
 
 `import_catalog` skips a photo that has `meta.json` but no prepped `scene.json`, so a staged folder does not enter the app catalog early. A trail that already lists that photo is an error until `scene.json` exists. `finish_reveal.ps1` preps first, then imports only when the photo id is already on a trail. Walk a trail reads that catalog. The photo shows there after you install from Android Studio.

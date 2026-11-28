@@ -14,6 +14,7 @@ from pathlib import Path
 
 from trailpublish.errors import PublishError
 from trailpublish.model import empty_metadata, load_canonical, load_json, repo_root, valid_id
+from trailpublish.registry import load_prior_registry
 from trailpublish.workspace import PrepareOptions, prepare
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
@@ -80,6 +81,9 @@ def add_reveal(
     seeded = _preseed(package_dir, package_name, photo_id, source / "meta.json")
     existing = (package_dir / "package.json").is_file()
     title = package_name.replace("-", " ").title()
+    prior, remote_notes = load_prior_registry()
+    for note in remote_notes:
+        print(f"warning: {note}")
     report = prepare(
         package_dir,
         PrepareOptions(
@@ -87,6 +91,7 @@ def add_reveal(
             title=title,
             description=f"Photographs for {title}.",
             set_details=not existing,
+            prior_registry=prior,
         ),
     )
     return AddReport(

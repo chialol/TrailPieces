@@ -18,14 +18,17 @@ function Fail([string]$Message) {
 }
 
 function Test-OnTrail([string]$PhotoId) {
-    $trailsPath = Join-Path $root "shared\source\catalog\trails.json"
+    $trailsPath = Join-Path $root "shared\catalog\trails.json"
     if (-not (Test-Path -LiteralPath $trailsPath -PathType Leaf)) {
-        Fail "Missing shared/source/catalog/trails.json."
+        $trailsPath = Join-Path $root "shared\source\catalog\trails.json"
+    }
+    if (-not (Test-Path -LiteralPath $trailsPath -PathType Leaf)) {
+        Fail "Missing shared/catalog/trails.json."
     }
     try {
         $doc = Get-Content -LiteralPath $trailsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     } catch {
-        Fail "shared/source/catalog/trails.json is not valid JSON."
+        Fail "shared/catalog/trails.json is not valid JSON."
     }
     foreach ($trail in @($doc.trails)) {
         foreach ($photoId in @($trail.photoIds)) {

@@ -7,7 +7,7 @@ never ships the original file. Output height is capped at **1920px** (width at
 ## Mass-output loop
 
 1. Put `photo.jpg` in `shared/source/reveal/<id>/`. `photo-bw.jpg` can wait until the finish command. It has to be the same pixel size as the photo.
-2. Seed `meta.json` (title, scenery, one mood, blurb) and put the photo on a trail for that place in `shared/source/catalog/trails.json`, creating the trail when none exists. That step does not cut pieces and does not install anything.
+2. Seed `meta.json` (title, scenery, one mood, blurb) and put the photo on a trail for that place in `shared/catalog/trails.json`, creating the trail when none exists. That step does not cut pieces and does not install anything.
 3. Serve the tracer and cut there. Save into the scene folder.
 
 ```powershell

@@ -2,9 +2,9 @@
 
 Authoring (committed):
   shared/source/reveal/<photo-id>/meta.json
-  shared/source/catalog/moods.json
-  shared/source/catalog/sceneries.json
-  shared/source/catalog/trails.json
+  shared/catalog/moods.json
+  shared/catalog/sceneries.json
+  shared/catalog/trails.json
 
 Output (also committed, and the future GET /v1/catalog body):
   android/app/src/main/assets/catalog/catalog.json
@@ -22,7 +22,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REVEAL_SOURCE = ROOT / "shared" / "source" / "reveal"
-CATALOG_SOURCE = ROOT / "shared" / "source" / "catalog"
+_catalog_candidates = [ROOT / "shared" / "catalog", ROOT / "shared" / "source" / "catalog"]
+CATALOG_SOURCE = next(
+    (path for path in _catalog_candidates if (path / "moods.json").is_file()),
+    _catalog_candidates[0],
+)
 ASSETS = ROOT / "android" / "app" / "src" / "main" / "assets"
 REVEAL_ASSETS = ASSETS / "reveal"
 OUTPUT = ASSETS / "catalog" / "catalog.json"

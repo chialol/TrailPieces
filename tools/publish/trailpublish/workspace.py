@@ -45,6 +45,7 @@ class PrepareOptions:
     min_app_version: str | None = None
     review_all: bool = False
     set_details: bool = False
+    prior_registry: dict | None = None
 
 
 @dataclass
@@ -136,7 +137,7 @@ def prepare(folder: Path, options: PrepareOptions) -> PrepareReport:
         render_webp(folder / item["file"], build_dir / f"{item['id']}.webp")
 
     review_ids = _review_ids(folder, assignments, metadata, options.review_all)
-    _write_review(folder, package, metadata, assignments, review_ids)
+    _write_review(folder, package, metadata, assignments, review_ids, options.prior_registry)
     return PrepareReport(folder, package["id"], [item["id"] for item in assignments], review_ids, warnings)
 
 
@@ -409,11 +410,11 @@ def _review_ids(folder: Path, assignments: list[dict], metadata: dict, review_al
     return chosen
 
 
-def _write_review(folder, package, metadata, assignments, review_ids: list[str]) -> None:
+def _write_review(folder, package, metadata, assignments, review_ids: list[str], prior_registry: dict | None = None) -> None:
     review = folder / "review"
     images = review / "images"
     images.mkdir(parents=True, exist_ok=True)
-    registry = assemble_registry()
+    registry = assemble_registry(prior=prior_registry)
     notes = _notes_by_file(folder)
     editorial = {photo["id"]: photo for photo in metadata.get("photos") or []}
     sheet_items = []

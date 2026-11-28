@@ -28,7 +28,7 @@ A fresh install opens the menu with **Play**, which runs the tutorial. After tha
 ## Adding a photo for Walk a trail
 
 1. Put `photo.jpg` in **`shared/source/reveal/<id>/`**.
-2. Seed `meta.json` for that folder. That is the only agent step. The photo id is added to a trail for that place in `shared/source/catalog/trails.json` at the same time, creating the trail when none exists.
+2. Seed `meta.json` for that folder. That is the only agent step. The photo id is added to a trail for that place in `shared/catalog/trails.json` at the same time, creating the trail when none exists.
 3. Cut in the tracer (`.\tools\trace_pieces\serve.ps1`) and save into that same folder. Unzip a downloaded zip there too, next to `photo.jpg`.
 4. Add `photo-bw.jpg` (same pixel size), then from the repo:
 

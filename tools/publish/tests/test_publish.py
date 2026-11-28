@@ -391,21 +391,21 @@ def test_railway_proposal_is_accepted_and_a_foreign_stop_is_not(tmp_path: Path):
     ]
     metadata["sceneries"] = [
         {
-            "id": "railway",
-            "title": "Railway",
+            "id": "grade",
+            "title": "Grade",
             "summary": "Track and the grade around it.",
             "story": "",
         }
     ]
     metadata["photos"][0]["title"] = "Mist on the grade"
-    metadata["photos"][0]["sceneryId"] = "railway"
+    metadata["photos"][0]["sceneryId"] = "grade"
     metadata["photos"][0]["moodIds"] = ["atmospheric"]
     metadata["photos"][0]["blurb"] = "A single track climbs into the cloud, with the poles fading uphill."
     metadata["photos"][0]["story"] = "The line was built to carry timber down from the mountain."
     metadata["trails"] = [
         {
-            "id": "mianyue-line",
-            "title": "Mianyue Line",
+            "id": "grade-line",
+            "title": "Grade Line",
             "summary": "A branch of the mountain railway.",
             "story": "",
             "photoIds": ["mianyue", "mountain"],
@@ -421,9 +421,9 @@ def test_railway_proposal_is_accepted_and_a_foreign_stop_is_not(tmp_path: Path):
     errors = [issue.message for issue in issues if issue.level == "error"]
     notices = [issue.message for issue in issues if issue.level == "notice"]
     assert errors == []
-    assert any("New scenery railway" in message for message in notices)
+    assert any("New scenery grade" in message for message in notices)
     assert any("New mood atmospheric" in message for message in notices)
-    assert any("New trail mianyue-line" in message for message in notices)
+    assert any("New trail grade-line" in message for message in notices)
 
     metadata["sceneries"].append({"id": "forest", "title": "Woods", "summary": "Different.", "story": ""})
     (tmp_path / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")

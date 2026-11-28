@@ -324,7 +324,8 @@ private fun versionParts(value: String): List<Int>? {
  * Bundled photos and trails keep their wording. A remote photo with a new id is appended.
  * The same photo id, bundled or remote, stays one photo and one completion.
  * A remote trail with a bundled id keeps the bundled wording and gains any new stops at the end.
- * A trail that exists only in remote packages takes its wording from the latest loaded package.
+ * A trail that exists only in remote packages keeps the first wording loaded for that id.
+ * A later package that reuses the id adds its own photos and does not replace the wording.
  * Each package should list only its own photos. Stops whose photos are not loaded are dropped,
  * so one package cannot point at a photograph that has not been downloaded.
  */
@@ -335,7 +336,6 @@ fun mergeCatalogs(bundled: Catalog, documents: List<RemotePackageDocument>): Cat
     val sceneryIds = sceneries.map { it.id }.toMutableSet()
     val photos = bundled.photos.toMutableList()
     val photoIds = photos.map { it.id }.toMutableSet()
-    val bundledTrailIds = bundled.trails.map { it.id }.toSet()
     val trails = bundled.trails.map { it.copy(photoIds = it.photoIds.toList()) }.toMutableList()
 
     for (document in documents) {
@@ -365,13 +365,8 @@ fun mergeCatalogs(bundled: Catalog, documents: List<RemotePackageDocument>): Cat
                 if (stops.isNotEmpty()) trails += trail.copy(photoIds = stops)
             } else {
                 val current = trails[existing]
-                val base = if (trail.id in bundledTrailIds) {
-                    current
-                } else {
-                    current.copy(title = trail.title, summary = trail.summary, story = trail.story)
-                }
-                val extra = stops.filter { it !in base.photoIds }
-                trails[existing] = base.copy(photoIds = base.photoIds + extra)
+                val extra = stops.filter { it !in current.photoIds }
+                trails[existing] = current.copy(photoIds = current.photoIds + extra)
             }
         }
     }

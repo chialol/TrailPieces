@@ -7,11 +7,14 @@ does not change the shared definitions.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from trailpublish.model import (
+    catalog_dir,
     classification,
+    content_key,
     dump_json,
     load_json,
     mood_signature,
@@ -41,10 +44,10 @@ class Registry:
         return [_public_trail(item) for item in self.trails.values()]
 
 
-def assemble_registry(root: Path | None = None) -> Registry:
+def assemble_registry(root: Path | None = None, prior: dict | None = None) -> Registry:
     root = root or repo_root()
     registry = Registry()
-    catalog = root / "shared" / "source" / "catalog"
+    catalog = catalog_dir(root)
     if (catalog / "moods.json").is_file():
         for item in load_json(catalog / "moods.json").get("moods") or []:
             _add_mood(registry, item, "bundled catalog")
@@ -54,6 +57,8 @@ def assemble_registry(root: Path | None = None) -> Registry:
     if (catalog / "trails.json").is_file():
         for item in load_json(catalog / "trails.json").get("trails") or []:
             _add_trail(registry, item, "bundled", "bundled catalog")
+    if isinstance(prior, dict):
+        merge_exported(registry, prior, "catalog registry")
     assets = root / "assets"
     if assets.is_dir():
         for package_dir in sorted(path for path in assets.iterdir() if path.is_dir()):
@@ -71,6 +76,137 @@ def assemble_registry(root: Path | None = None) -> Registry:
             for item in published.get("trails") or []:
                 _add_trail(registry, item, source, source)
     return registry
+
+
+def contribute_package(registry: Registry, package_id: str, metadata: dict, source: str) -> None:
+    for item in metadata.get("moods") or []:
+        _add_mood(registry, item, source)
+    for item in metadata.get("sceneries") or []:
+        _add_scenery(registry, item, source)
+    for item in metadata.get("trails") or []:
+        _add_trail(registry, item, package_id, source)
+
+
+def merge_exported(registry: Registry, document: dict, source: str) -> None:
+    for item in document.get("moods") or []:
+        _add_mood(registry, item, source)
+    for item in document.get("sceneries") or []:
+        _add_scenery(registry, item, source)
+    for trail in document.get("trails") or []:
+        if not isinstance(trail, dict):
+            continue
+        memberships = trail.get("memberships")
+        if isinstance(memberships, list) and memberships:
+            for membership in memberships:
+                if not isinstance(membership, dict):
+                    continue
+                _add_trail(
+                    registry,
+                    {**trail, "photoIds": membership.get("photoIds") or []},
+                    str(membership.get("packageId") or source),
+                    source,
+                )
+        else:
+            _add_trail(registry, trail, str(trail.get("packageId") or source), source)
+
+
+def refresh_membership(document: dict, package_id: str, metadata: dict) -> dict:
+    """Replace one package's trail membership inside an existing registry document.
+
+    Definitions that no longer appear in that package stay. Another package's membership stays.
+    """
+    registry = Registry()
+    merge_exported(registry, document, "catalog registry")
+    contribute_package(registry, package_id, metadata, package_id)
+    return export_registry(registry)
+
+
+def export_registry(registry: Registry) -> dict:
+    return {
+        "schemaVersion": 1,
+        "moods": registry.mood_list(),
+        "sceneries": registry.scenery_list(),
+        "trails": [
+            {
+                "id": item["id"],
+                "title": item.get("title", ""),
+                "summary": item.get("summary", ""),
+                "story": item.get("story", ""),
+                "memberships": list(item.get("memberships") or []),
+            }
+            for item in registry.trails.values()
+        ],
+    }
+
+
+def semantic_warnings(registry: Registry) -> list[str]:
+    found = []
+    found.extend(_same_text(registry.moods, "Mood"))
+    found.extend(_same_text(registry.sceneries, "Scenery"))
+    return found
+
+
+def load_prior_registry() -> tuple[dict | None, list[str]]:
+    """Read the cumulative registry from the published catalog, when config is present.
+
+    A missing config or a failed read leaves the local bundled and published files in use.
+    """
+    try:
+        from trailpublish.config import load_config, resolve_config_path
+        from trailpublish.publishing import read_catalog
+        from trailpublish.store import open_s3_store
+
+        config = load_config(resolve_config_path(None))
+        store = open_s3_store(config)
+        catalog, _etag = read_catalog(store, config)
+    except Exception as error:
+        return None, [f"Remote registry was not read ({error}). Local definitions are still included."]
+    embedded = catalog.get("registry")
+    if isinstance(embedded, dict):
+        return embedded, []
+    built = Registry()
+    for entry in catalog.get("packages") or []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("metadata"), str):
+            continue
+        stored = store.get(content_key(config.content_prefix, entry["metadata"]))
+        if stored is None:
+            continue
+        try:
+            document = json.loads(stored.body)
+        except json.JSONDecodeError:
+            continue
+        contribute_package(built, str(entry.get("id") or "remote"), document.get("editorial") or {}, str(entry.get("id")))
+    if not built.moods and not built.sceneries and not built.trails:
+        return None, []
+    return export_registry(built), []
+
+
+def _same_text(items: dict[str, dict], kind: str) -> list[str]:
+    by_title: dict[str, str] = {}
+    by_summary: dict[str, str] = {}
+    found = []
+    for item in items.values():
+        item_id = str(item.get("id") or "")
+        title = _norm(item.get("title"))
+        summary = _norm(item.get("summary"))
+        if title and title in by_title and by_title[title] != item_id:
+            found.append(
+                f"{kind} {item_id} and {by_title[title]} have the same title. They were not merged."
+            )
+        elif title:
+            by_title[title] = item_id
+        if summary and summary in by_summary and by_summary[summary] != item_id:
+            found.append(
+                f"{kind} {item_id} and {by_summary[summary]} use the same summary. They were not merged."
+            )
+        elif summary:
+            by_summary[summary] = item_id
+    return found
+
+
+def _norm(value) -> str:
+    text = str(value or "").casefold()
+    return "".join(character for character in text if character.isalnum())
 
 
 def mark_published(folder: Path, release: str) -> None:
@@ -135,7 +271,9 @@ def _add_trail(registry: Registry, item: dict, package_id: str, source: str) -> 
     if trail_signature(current) != trail_signature(item):
         registry.conflict_trails.add(item["id"])
         registry.conflicts.append(f"Trail {item['id']} from {source} conflicts with the approved wording.")
-    current.setdefault("memberships", []).append(membership)
+    kept = [entry for entry in current.get("memberships") or [] if entry.get("packageId") != package_id]
+    kept.append(membership)
+    current["memberships"] = kept
 
 
 def _public_mood(item: dict) -> dict:

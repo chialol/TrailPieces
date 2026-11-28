@@ -41,7 +41,7 @@ class RemoteLibraryTest {
         assertEquals("Atmospheric", merged.moods.first { it.id == "atmospheric" }.title)
         assertEquals("railway", merged.photos.first { it.id == "mianyue" }.sceneryId)
         val trail = merged.trails.first { it.id == "mianyue-line" }
-        assertEquals("Alishan Forest Railway", trail.title)
+        assertEquals("Mianyue Line", trail.title)
         assertEquals(listOf("mianyue", "switchback"), trail.photoIds)
         assertEquals("Obsidian", merged.trails.first { it.id == "obsidian" }.title)
     }

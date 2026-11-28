@@ -15,7 +15,7 @@ from trailpublish.model import (
     trail_signature,
     valid_id,
 )
-from trailpublish.registry import assemble_registry
+from trailpublish.registry import assemble_registry, semantic_warnings
 
 
 @dataclass(frozen=True)
@@ -204,6 +204,8 @@ def _classifications(metadata: dict, issues: list[Issue]) -> None:
     metadata["_mood_ids"] = seen_moods
     metadata["_scenery_ids"] = seen_sceneries
     metadata["_registry"] = registry
+    for message in semantic_warnings(registry):
+        issues.append(Issue("warning", message))
 
 
 def _compare_definition(item, approved, conflicts: set[str], signature, kind: str, issues: list[Issue]) -> None:
