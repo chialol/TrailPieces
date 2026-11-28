@@ -11,6 +11,18 @@
       "blurb": "Rail tracks pass beneath a weathered stone arch, with a row of concrete openings following the mist-covered mountainside.",
       "story": "This open-sided shelter was built to protect trains from falling rock, but landslides eventually broke through it. The 1999 earthquake and Typhoon Morakot in 2009 severely damaged the Mianyue Line.",
       "sourceFile": "photos/mianyue.jpg"
+    },
+    "mianyue2": {
+      "id": "mianyue2",
+      "title": "Rails Beneath the Canopy",
+      "sceneryId": "railway",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "mianyue2",
+      "blurb": "A single track curves between tall tree trunks and a moss-covered hillside, disappearing into the shaded forest.",
+      "story": "Alishan’s upper railway winds through Taiwan’s cloud-forest belt. The railway was originally built to carry timber from these mountains, once home to extensive forests of red and yellow cypress.",
+      "sourceFile": "photos/mianyue2.jpg"
     }
   }
 }

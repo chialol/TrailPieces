@@ -164,7 +164,8 @@
         {
           "packageId": "taiwan",
           "photoIds": [
-            "mianyue"
+            "mianyue",
+            "mianyue2"
           ]
         }
       ]
@@ -201,8 +202,8 @@
     {
       "id": "mianyue2",
       "sourceFile": "photos/mianyue2.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue2.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 8192,
       "height": 4400,
       "captureTime": "2026:11:04 09:28:57",
@@ -213,21 +214,148 @@
       },
       "editorial": {
         "id": "mianyue2",
+        "title": "Rails Beneath the Canopy",
+        "sceneryId": "railway",
+        "moodIds": [
+          "quiet"
+        ],
+        "revealId": "mianyue2",
+        "blurb": "A single track curves between tall tree trunks and a moss-covered hillside, disappearing into the shaded forest.",
+        "story": "Alishan’s upper railway winds through Taiwan’s cloud-forest belt. The railway was originally built to carry timber from these mountains, once home to extensive forests of red and yellow cypress.",
+        "sourceFile": "photos/mianyue2.jpg"
+      }
+    },
+    {
+      "id": "mianyue3",
+      "sourceFile": "photos/mianyue3.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue3.jpg",
+      "width": 7762,
+      "height": 3940,
+      "captureTime": null,
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue3",
         "title": "",
         "sceneryId": "",
         "moodIds": [],
-        "revealId": "mianyue2",
+        "revealId": "mianyue3",
         "blurb": "",
         "story": "",
-        "sourceFile": "photos/mianyue2.jpg"
+        "sourceFile": "photos/mianyue3.jpg"
+      }
+    },
+    {
+      "id": "mianyue4",
+      "sourceFile": "photos/mianyue4.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue4.jpg",
+      "width": 2722,
+      "height": 3778,
+      "captureTime": "2026:10:27 23:08:54",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue4",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue4",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue4.jpg"
+      }
+    },
+    {
+      "id": "mianyue5",
+      "sourceFile": "photos/mianyue5.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue5.jpg",
+      "width": 8192,
+      "height": 5125,
+      "captureTime": "2026:10:30 21:09:04",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue5",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue5",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue5.jpg"
+      }
+    },
+    {
+      "id": "mianyue6",
+      "sourceFile": "photos/mianyue6.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue6.jpg",
+      "width": 5308,
+      "height": 8192,
+      "captureTime": "2026:11:08 14:47:28",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue6",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue6",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue6.jpg"
+      }
+    },
+    {
+      "id": "mianyue7",
+      "sourceFile": "photos/mianyue7.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/mianyue7.jpg",
+      "width": 8192,
+      "height": 5464,
+      "captureTime": "2026:11:06 12:41:44",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "mianyue7",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue7",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue7.jpg"
       }
     }
   ],
   "reviewPhotoIds": [
-    "mianyue2"
+    "mianyue3",
+    "mianyue4",
+    "mianyue5",
+    "mianyue6",
+    "mianyue7"
   ],
   "approvedPhotoIds": [
-    "mianyue"
+    "mianyue",
+    "mianyue2"
   ],
   "returnDocument": {
     "schemaVersion": 1,
@@ -238,6 +366,11 @@
         "id": "misty",
         "title": "Misty",
         "summary": "Soft light and forms fading into mist."
+      },
+      {
+        "id": "quiet",
+        "title": "Quiet",
+        "summary": "Still air and soft ground."
       }
     ],
     "sceneries": [
@@ -263,13 +396,65 @@
       },
       {
         "id": "mianyue2",
+        "title": "Rails Beneath the Canopy",
+        "sceneryId": "railway",
+        "moodIds": [
+          "quiet"
+        ],
+        "revealId": "mianyue2",
+        "blurb": "A single track curves between tall tree trunks and a moss-covered hillside, disappearing into the shaded forest.",
+        "story": "Alishan’s upper railway winds through Taiwan’s cloud-forest belt. The railway was originally built to carry timber from these mountains, once home to extensive forests of red and yellow cypress.",
+        "sourceFile": "photos/mianyue2.jpg"
+      },
+      {
+        "id": "mianyue3",
         "title": "",
         "sceneryId": "",
         "moodIds": [],
-        "revealId": "mianyue2",
+        "revealId": "mianyue3",
         "blurb": "",
         "story": "",
-        "sourceFile": "photos/mianyue2.jpg"
+        "sourceFile": "photos/mianyue3.jpg"
+      },
+      {
+        "id": "mianyue4",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue4",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue4.jpg"
+      },
+      {
+        "id": "mianyue5",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue5",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue5.jpg"
+      },
+      {
+        "id": "mianyue6",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue6",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue6.jpg"
+      },
+      {
+        "id": "mianyue7",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "mianyue7",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/mianyue7.jpg"
       }
     ],
     "trails": [
@@ -279,7 +464,8 @@
         "summary": "A former logging railway through the cloud-covered mountains of Alishan, Taiwan, with cliffside tunnels and forest bridges.",
         "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
         "photoIds": [
-          "mianyue"
+          "mianyue",
+          "mianyue2"
         ]
       }
     ]

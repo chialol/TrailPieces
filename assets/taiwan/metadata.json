@@ -12,6 +12,16 @@
       "id": "quiet",
       "title": "Quiet",
       "summary": "Still air and soft ground."
+    },
+    {
+      "id": "open",
+      "title": "Open",
+      "summary": "Wide light and a long view."
+    },
+    {
+      "id": "mysterious",
+      "title": "Mysterious",
+      "summary": "Deep shadows and glimpses of what lies beyond."
     }
   ],
   "sceneries": [
@@ -20,6 +30,12 @@
       "title": "Railway",
       "summary": "Rail tracks, bridges and tunnels through the landscape.",
       "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
+    },
+    {
+      "id": "wildlife",
+      "title": "Wildlife",
+      "summary": "Wild animals in their natural surroundings.",
+      "story": ""
     }
   ],
   "photos": [
@@ -46,6 +62,66 @@
       "blurb": "A single track curves between tall tree trunks and a moss-covered hillside, disappearing into the shaded forest.",
       "story": "Alishan’s upper railway winds through Taiwan’s cloud-forest belt. The railway was originally built to carry timber from these mountains, once home to extensive forests of red and yellow cypress.",
       "sourceFile": "photos/mianyue2.jpg"
+    },
+    {
+      "id": "mianyue3",
+      "title": "Before the First Light",
+      "sceneryId": "railway",
+      "moodIds": [
+        "mysterious"
+      ],
+      "revealId": "mianyue3",
+      "blurb": "Golden headlights illuminate the curving rails and overhanging branches in the darkness of the mountain forest.",
+      "story": "The Zhushan train follows the rhythm of the mountain sunrise, departing at a different time as the seasons change. On clear mornings, the first light touches the distant peaks of Yushan while Alishan’s forested valleys remain in shadow.",
+      "sourceFile": "photos/mianyue3.jpg"
+    },
+    {
+      "id": "mianyue4",
+      "title": "Taiwan Barwing",
+      "sceneryId": "wildlife",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "mianyue4",
+      "blurb": "A chestnut-headed bird with a pale-streaked breast clings to a moss-covered branch beside a tree trunk.",
+      "story": "Found only in Taiwan, the Taiwan Barwing has strong feet that let it climb tree trunks in search of insects hidden in cracks in the bark.",
+      "sourceFile": "photos/mianyue4.jpg"
+    },
+    {
+      "id": "mianyue5",
+      "title": "The Fern-Curtained Tunnel",
+      "sceneryId": "railway",
+      "moodIds": [
+        "mysterious"
+      ],
+      "revealId": "mianyue5",
+      "blurb": "Ferns and trailing vines frame a dark railway tunnel, with a small opening of daylight at the far end.",
+      "story": "Ferns reproduce through spores rather than seeds and need moisture for fertilization, which helps explain their abundance in damp, shaded places like this tunnel entrance.",
+      "sourceFile": "photos/mianyue5.jpg"
+    },
+    {
+      "id": "mianyue6",
+      "title": "Through the Mountain",
+      "sceneryId": "railway",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "mianyue6",
+      "blurb": "A narrow railway bridge leads into a dark tunnel beneath dense foliage and a pale, sunlit cliff.",
+      "story": "Much of the rock in the Alishan mountains is sandstone and shale formed from ancient sediments. Thick sandstone beds help give the region its steep, layered cliffs.",
+      "sourceFile": "photos/mianyue6.jpg"
+    },
+    {
+      "id": "mianyue7",
+      "title": "Beyond the Arches",
+      "sceneryId": "railway",
+      "moodIds": [
+        "open"
+      ],
+      "revealId": "mianyue7",
+      "blurb": "Sunlight falls across the rails and concrete pillars of an open-sided tunnel, beyond which forested ridges recede into blue haze.",
+      "story": "The distant ridges look progressively paler and bluer because air scatters light between the mountains and the observer, softening the outlines of each successive ridge.",
+      "sourceFile": "photos/mianyue7.jpg"
     }
   ],
   "trails": [
@@ -56,7 +132,12 @@
       "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
       "photoIds": [
         "mianyue",
-        "mianyue2"
+        "mianyue2",
+        "mianyue3",
+        "mianyue4",
+        "mianyue5",
+        "mianyue6",
+        "mianyue7"
       ]
     }
   ]

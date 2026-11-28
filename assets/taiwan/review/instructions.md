@@ -42,9 +42,9 @@ Stronger: title "Switchback above the river". Blurb "A single track climbs a cut
 
 ## What you may rewrite
 
-Rewrite only the photographs listed here: mianyue2
+Rewrite only the photographs listed here: mianyue3, mianyue4, mianyue5, mianyue6, mianyue7
 
-Copy these approved photographs forward unchanged, including title, sceneryId, moodIds, blurb, and story: mianyue
+Copy these approved photographs forward unchanged, including title, sceneryId, moodIds, blurb, and story: mianyue, mianyue2
 
 Also preserve, for every photograph:
 

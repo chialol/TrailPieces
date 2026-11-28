@@ -17,15 +17,28 @@
     {
       "id": "mianyue2",
       "file": "photos/mianyue2.jpg"
+    },
+    {
+      "id": "mianyue3",
+      "file": "photos/mianyue3.jpg"
+    },
+    {
+      "id": "mianyue4",
+      "file": "photos/mianyue4.jpg"
+    },
+    {
+      "id": "mianyue5",
+      "file": "photos/mianyue5.jpg"
+    },
+    {
+      "id": "mianyue6",
+      "file": "photos/mianyue6.jpg"
+    },
+    {
+      "id": "mianyue7",
+      "file": "photos/mianyue7.jpg"
     }
   ],
-  "approval": {
-    "metadataSha256": "a0eb96ad82367484311edb8c497ac6ce31984ada8062436104c4095624373d4f",
-    "sources": {
-      "photos/mianyue.jpg": "0d210eadb7c14b66101a16edc6ea9c57c53fe4c70039d54a3d29fc12c1b845cb",
-      "photos/mianyue2.jpg": "010179e8a64bb22fe79cacfad50ec5463136ffb503abc3f0ecf44d0dcc7c922d"
-    },
-    "approvedAt": "2026-11-28T18:26:40+00:00"
-  },
+  "approval": null,
   "publishedRelease": "2"
 }
