@@ -1,10 +1,15 @@
 {
-  "release": "1",
+  "release": "2",
   "moods": [
     {
       "id": "misty",
       "title": "Misty",
       "summary": "Soft light and forms fading into mist."
+    },
+    {
+      "id": "quiet",
+      "title": "Quiet",
+      "summary": "Still air and soft ground."
     }
   ],
   "sceneries": [
@@ -22,7 +27,8 @@
       "summary": "A former logging railway through the cloud-covered mountains of Alishan, Taiwan, with cliffside tunnels and forest bridges.",
       "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
       "photoIds": [
-        "mianyue"
+        "mianyue",
+        "mianyue2"
       ]
     }
   ]
