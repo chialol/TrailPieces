@@ -1,5 +1,5 @@
 {
-  "release": "3",
+  "release": "4",
   "moods": [
     {
       "id": "misty",
@@ -34,6 +34,36 @@
       "title": "Wildlife",
       "summary": "Wild animals in their natural surroundings.",
       "story": ""
+    },
+    {
+      "id": "forest",
+      "title": "Forest",
+      "summary": "Trees, moss, and shade.",
+      "story": "Shade, moss, and a close view of the trunks."
+    },
+    {
+      "id": "mountain",
+      "title": "Mountains",
+      "summary": "Mountain ridges, slopes and valleys stretching into the distance.",
+      "story": ""
+    },
+    {
+      "id": "farmland",
+      "title": "Farmland",
+      "summary": "Cultivated fields, terraces and rows of crops shaped by the land.",
+      "story": ""
+    },
+    {
+      "id": "plant-life",
+      "title": "Plant Life",
+      "summary": "Close views of leaves, flowers and other plant forms.",
+      "story": ""
+    },
+    {
+      "id": "lake",
+      "title": "Lakes & Ponds",
+      "summary": "Standing water reflecting or framed by the surrounding landscape.",
+      "story": ""
     }
   ],
   "trails": [
@@ -50,6 +80,20 @@
         "mianyue5",
         "mianyue6",
         "mianyue7"
+      ]
+    },
+    {
+      "id": "alishan",
+      "title": "Alishan",
+      "summary": "Tea-covered hills and cloud-filled valleys around Eryanping, and the misty cypress forests, ponds and railway of Alishan National Forest Recreation Area.",
+      "story": "The Alishan region spans a range of mountain elevations, from the tea gardens around Eryanping at roughly 1,200–1,450 meters to the recreation area above 2,000 meters, where Taiwan’s cloud forests shelter ancient cypresses.",
+      "photoIds": [
+        "alishan",
+        "alishan2",
+        "alishan3",
+        "alishan4",
+        "alishan5",
+        "alishan6"
       ]
     }
   ]

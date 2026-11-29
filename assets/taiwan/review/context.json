@@ -25,6 +25,11 @@
       "id": "misty",
       "title": "Misty",
       "summary": "Soft light and forms fading into mist."
+    },
+    {
+      "id": "mysterious",
+      "title": "Mysterious",
+      "summary": "Deep shadows and glimpses of what lies beyond."
     }
   ],
   "approvedSceneries": [
@@ -63,6 +68,12 @@
       "title": "Railway",
       "summary": "Rail tracks, bridges and tunnels through the landscape.",
       "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
+    },
+    {
+      "id": "wildlife",
+      "title": "Wildlife",
+      "summary": "Wild animals in their natural surroundings.",
+      "story": ""
     }
   ],
   "sharedTrails": [
@@ -165,7 +176,12 @@
           "packageId": "taiwan",
           "photoIds": [
             "mianyue",
-            "mianyue2"
+            "mianyue2",
+            "mianyue3",
+            "mianyue4",
+            "mianyue5",
+            "mianyue6",
+            "mianyue7"
           ]
         }
       ]
@@ -173,6 +189,150 @@
   ],
   "conflicts": [],
   "photos": [
+    {
+      "id": "alishan",
+      "sourceFile": "photos/alishan.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan.jpg",
+      "width": 8192,
+      "height": 5464,
+      "captureTime": "2026:10:27 20:51:53",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan.jpg"
+      }
+    },
+    {
+      "id": "alishan2",
+      "sourceFile": "photos/alishan2.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan2.jpg",
+      "width": 8101,
+      "height": 4761,
+      "captureTime": null,
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan2",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan2",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan2.jpg"
+      }
+    },
+    {
+      "id": "alishan3",
+      "sourceFile": "photos/alishan3.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan3.jpg",
+      "width": 7606,
+      "height": 5334,
+      "captureTime": "2026:10:27 21:18:42",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan3",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan3",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan3.jpg"
+      }
+    },
+    {
+      "id": "alishan4",
+      "sourceFile": "photos/alishan4.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan4.jpg",
+      "width": 8192,
+      "height": 5464,
+      "captureTime": "2026:11:28 21:56:45",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan4",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan4",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan4.jpg"
+      }
+    },
+    {
+      "id": "alishan5",
+      "sourceFile": "photos/alishan5.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan5.jpg",
+      "width": 6761,
+      "height": 3868,
+      "captureTime": "2026:11:07 17:20:42",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan5",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan5",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan5.jpg"
+      }
+    },
+    {
+      "id": "alishan6",
+      "sourceFile": "photos/alishan6.jpg",
+      "reviewStatus": "review",
+      "reviewImage": "images/alishan6.jpg",
+      "width": 7807,
+      "height": 4468,
+      "captureTime": "2026:10:30 16:50:35",
+      "location": {
+        "photographerConfirmed": [],
+        "photographerTentative": [],
+        "machineGenerated": null
+      },
+      "editorial": {
+        "id": "alishan6",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan6",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan6.jpg"
+      }
+    },
     {
       "id": "mianyue",
       "sourceFile": "photos/mianyue.jpg",
@@ -228,8 +388,8 @@
     {
       "id": "mianyue3",
       "sourceFile": "photos/mianyue3.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue3.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 7762,
       "height": 3940,
       "captureTime": null,
@@ -240,20 +400,22 @@
       },
       "editorial": {
         "id": "mianyue3",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Before the First Light",
+        "sceneryId": "railway",
+        "moodIds": [
+          "mysterious"
+        ],
         "revealId": "mianyue3",
-        "blurb": "",
-        "story": "",
+        "blurb": "Golden headlights illuminate the curving rails and overhanging branches in the darkness of the mountain forest.",
+        "story": "The Zhushan train follows the rhythm of the mountain sunrise, departing at a different time as the seasons change. On clear mornings, the first light touches the distant peaks of Yushan while Alishan’s forested valleys remain in shadow.",
         "sourceFile": "photos/mianyue3.jpg"
       }
     },
     {
       "id": "mianyue4",
       "sourceFile": "photos/mianyue4.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue4.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 2722,
       "height": 3778,
       "captureTime": "2026:10:27 23:08:54",
@@ -264,20 +426,22 @@
       },
       "editorial": {
         "id": "mianyue4",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Taiwan Barwing",
+        "sceneryId": "wildlife",
+        "moodIds": [
+          "quiet"
+        ],
         "revealId": "mianyue4",
-        "blurb": "",
-        "story": "",
+        "blurb": "A chestnut-headed bird with a pale-streaked breast clings to a moss-covered branch beside a tree trunk.",
+        "story": "Found only in Taiwan, the Taiwan Barwing has strong feet that let it climb tree trunks in search of insects hidden in cracks in the bark.",
         "sourceFile": "photos/mianyue4.jpg"
       }
     },
     {
       "id": "mianyue5",
       "sourceFile": "photos/mianyue5.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue5.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 8192,
       "height": 5125,
       "captureTime": "2026:10:30 21:09:04",
@@ -288,20 +452,22 @@
       },
       "editorial": {
         "id": "mianyue5",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "The Fern-Curtained Tunnel",
+        "sceneryId": "railway",
+        "moodIds": [
+          "mysterious"
+        ],
         "revealId": "mianyue5",
-        "blurb": "",
-        "story": "",
+        "blurb": "Ferns and trailing vines frame a dark railway tunnel, with a small opening of daylight at the far end.",
+        "story": "Ferns reproduce through spores rather than seeds and need moisture for fertilization, which helps explain their abundance in damp, shaded places like this tunnel entrance.",
         "sourceFile": "photos/mianyue5.jpg"
       }
     },
     {
       "id": "mianyue6",
       "sourceFile": "photos/mianyue6.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue6.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 5308,
       "height": 8192,
       "captureTime": "2026:11:08 14:47:28",
@@ -312,20 +478,22 @@
       },
       "editorial": {
         "id": "mianyue6",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Through the Mountain",
+        "sceneryId": "railway",
+        "moodIds": [
+          "quiet"
+        ],
         "revealId": "mianyue6",
-        "blurb": "",
-        "story": "",
+        "blurb": "A narrow railway bridge leads into a dark tunnel beneath dense foliage and a pale, sunlit cliff.",
+        "story": "Much of the rock in the Alishan mountains is sandstone and shale formed from ancient sediments. Thick sandstone beds help give the region its steep, layered cliffs.",
         "sourceFile": "photos/mianyue6.jpg"
       }
     },
     {
       "id": "mianyue7",
       "sourceFile": "photos/mianyue7.jpg",
-      "reviewStatus": "review",
-      "reviewImage": "images/mianyue7.jpg",
+      "reviewStatus": "approved",
+      "reviewImage": null,
       "width": 8192,
       "height": 5464,
       "captureTime": "2026:11:06 12:41:44",
@@ -336,26 +504,34 @@
       },
       "editorial": {
         "id": "mianyue7",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Beyond the Arches",
+        "sceneryId": "railway",
+        "moodIds": [
+          "open"
+        ],
         "revealId": "mianyue7",
-        "blurb": "",
-        "story": "",
+        "blurb": "Sunlight falls across the rails and concrete pillars of an open-sided tunnel, beyond which forested ridges recede into blue haze.",
+        "story": "The distant ridges look progressively paler and bluer because air scatters light between the mountains and the observer, softening the outlines of each successive ridge.",
         "sourceFile": "photos/mianyue7.jpg"
       }
     }
   ],
   "reviewPhotoIds": [
+    "alishan",
+    "alishan2",
+    "alishan3",
+    "alishan4",
+    "alishan5",
+    "alishan6"
+  ],
+  "approvedPhotoIds": [
+    "mianyue",
+    "mianyue2",
     "mianyue3",
     "mianyue4",
     "mianyue5",
     "mianyue6",
     "mianyue7"
-  ],
-  "approvedPhotoIds": [
-    "mianyue",
-    "mianyue2"
   ],
   "returnDocument": {
     "schemaVersion": 1,
@@ -371,6 +547,16 @@
         "id": "quiet",
         "title": "Quiet",
         "summary": "Still air and soft ground."
+      },
+      {
+        "id": "open",
+        "title": "Open",
+        "summary": "Wide light and a long view."
+      },
+      {
+        "id": "mysterious",
+        "title": "Mysterious",
+        "summary": "Deep shadows and glimpses of what lies beyond."
       }
     ],
     "sceneries": [
@@ -379,9 +565,75 @@
         "title": "Railway",
         "summary": "Rail tracks, bridges and tunnels through the landscape.",
         "story": "Railways trace narrow corridors through the land, often using bridges and tunnels to maintain a gentle grade."
+      },
+      {
+        "id": "wildlife",
+        "title": "Wildlife",
+        "summary": "Wild animals in their natural surroundings.",
+        "story": ""
       }
     ],
     "photos": [
+      {
+        "id": "alishan",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan.jpg"
+      },
+      {
+        "id": "alishan2",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan2",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan2.jpg"
+      },
+      {
+        "id": "alishan3",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan3",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan3.jpg"
+      },
+      {
+        "id": "alishan4",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan4",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan4.jpg"
+      },
+      {
+        "id": "alishan5",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan5",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan5.jpg"
+      },
+      {
+        "id": "alishan6",
+        "title": "",
+        "sceneryId": "",
+        "moodIds": [],
+        "revealId": "alishan6",
+        "blurb": "",
+        "story": "",
+        "sourceFile": "photos/alishan6.jpg"
+      },
       {
         "id": "mianyue",
         "title": "Mianyue’s Cliffside Gallery",
@@ -408,52 +660,62 @@
       },
       {
         "id": "mianyue3",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Before the First Light",
+        "sceneryId": "railway",
+        "moodIds": [
+          "mysterious"
+        ],
         "revealId": "mianyue3",
-        "blurb": "",
-        "story": "",
+        "blurb": "Golden headlights illuminate the curving rails and overhanging branches in the darkness of the mountain forest.",
+        "story": "The Zhushan train follows the rhythm of the mountain sunrise, departing at a different time as the seasons change. On clear mornings, the first light touches the distant peaks of Yushan while Alishan’s forested valleys remain in shadow.",
         "sourceFile": "photos/mianyue3.jpg"
       },
       {
         "id": "mianyue4",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Taiwan Barwing",
+        "sceneryId": "wildlife",
+        "moodIds": [
+          "quiet"
+        ],
         "revealId": "mianyue4",
-        "blurb": "",
-        "story": "",
+        "blurb": "A chestnut-headed bird with a pale-streaked breast clings to a moss-covered branch beside a tree trunk.",
+        "story": "Found only in Taiwan, the Taiwan Barwing has strong feet that let it climb tree trunks in search of insects hidden in cracks in the bark.",
         "sourceFile": "photos/mianyue4.jpg"
       },
       {
         "id": "mianyue5",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "The Fern-Curtained Tunnel",
+        "sceneryId": "railway",
+        "moodIds": [
+          "mysterious"
+        ],
         "revealId": "mianyue5",
-        "blurb": "",
-        "story": "",
+        "blurb": "Ferns and trailing vines frame a dark railway tunnel, with a small opening of daylight at the far end.",
+        "story": "Ferns reproduce through spores rather than seeds and need moisture for fertilization, which helps explain their abundance in damp, shaded places like this tunnel entrance.",
         "sourceFile": "photos/mianyue5.jpg"
       },
       {
         "id": "mianyue6",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Through the Mountain",
+        "sceneryId": "railway",
+        "moodIds": [
+          "quiet"
+        ],
         "revealId": "mianyue6",
-        "blurb": "",
-        "story": "",
+        "blurb": "A narrow railway bridge leads into a dark tunnel beneath dense foliage and a pale, sunlit cliff.",
+        "story": "Much of the rock in the Alishan mountains is sandstone and shale formed from ancient sediments. Thick sandstone beds help give the region its steep, layered cliffs.",
         "sourceFile": "photos/mianyue6.jpg"
       },
       {
         "id": "mianyue7",
-        "title": "",
-        "sceneryId": "",
-        "moodIds": [],
+        "title": "Beyond the Arches",
+        "sceneryId": "railway",
+        "moodIds": [
+          "open"
+        ],
         "revealId": "mianyue7",
-        "blurb": "",
-        "story": "",
+        "blurb": "Sunlight falls across the rails and concrete pillars of an open-sided tunnel, beyond which forested ridges recede into blue haze.",
+        "story": "The distant ridges look progressively paler and bluer because air scatters light between the mountains and the observer, softening the outlines of each successive ridge.",
         "sourceFile": "photos/mianyue7.jpg"
       }
     ],
@@ -465,7 +727,12 @@
         "story": "Built in 1915 to carry timber, the 9.2-kilometer railway became a passenger sightseeing line in 1983.",
         "photoIds": [
           "mianyue",
-          "mianyue2"
+          "mianyue2",
+          "mianyue3",
+          "mianyue4",
+          "mianyue5",
+          "mianyue6",
+          "mianyue7"
         ]
       }
     ]

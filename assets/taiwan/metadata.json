@@ -36,9 +36,114 @@
       "title": "Wildlife",
       "summary": "Wild animals in their natural surroundings.",
       "story": ""
+    },
+    {
+      "id": "forest",
+      "title": "Forest",
+      "summary": "Trees, moss, and shade.",
+      "story": "Shade, moss, and a close view of the trunks."
+    },
+    {
+      "id": "mountain",
+      "title": "Mountains",
+      "summary": "Mountain ridges, slopes and valleys stretching into the distance.",
+      "story": ""
+    },
+    {
+      "id": "farmland",
+      "title": "Farmland",
+      "summary": "Cultivated fields, terraces and rows of crops shaped by the land.",
+      "story": ""
+    },
+    {
+      "id": "plant-life",
+      "title": "Plant Life",
+      "summary": "Close views of leaves, flowers and other plant forms.",
+      "story": ""
+    },
+    {
+      "id": "lake",
+      "title": "Lakes & Ponds",
+      "summary": "Standing water reflecting or framed by the surrounding landscape.",
+      "story": ""
     }
   ],
   "photos": [
+    {
+      "id": "alishan",
+      "title": "Ridges of Eryanping",
+      "sceneryId": "mountain",
+      "moodIds": [
+        "open",
+        "misty"
+      ],
+      "revealId": "alishan",
+      "blurb": "Birds cross a succession of blue-gray ridges, with mist gathered in the valleys beyond a green tea field.",
+      "story": "Eryanping lies along the Alishan mountain range, between Taiwan’s western coastal plains and the towering peaks of Yushan. From its ridges, the landscape unfolds from tea-covered hills to some of the highest mountains in East Asia.",
+      "sourceFile": "photos/alishan.jpg"
+    },
+    {
+      "id": "alishan2",
+      "title": "Tea Fields at First Light",
+      "sceneryId": "farmland",
+      "moodIds": [
+        "open",
+        "misty"
+      ],
+      "revealId": "alishan2",
+      "blurb": "Golden light catches the tips of tea bushes arranged in rows across the hillside, with clouds filling the distant valleys.",
+      "story": "The cool, misty growing conditions of Taiwan’s high mountains favor tea leaves with relatively fewer bitter catechins and more sweetness-contributing compounds such as theanine. This is part of the character of Alishan’s high-mountain oolong.",
+      "sourceFile": "photos/alishan2.jpg"
+    },
+    {
+      "id": "alishan3",
+      "title": "Light Through a Leaf",
+      "sceneryId": "plant-life",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "alishan3",
+      "blurb": "Sunlight filters through a broad green leaf, revealing its branching veins beneath the shadows of surrounding foliage.",
+      "story": "Elephant-ear plants such as Taiwan’s native Alocasia odora thrive in damp mountain forests. Their enormous leaves capture the scattered sunlight beneath the canopy while sheltering small creatures on the forest floor.",
+      "sourceFile": "photos/alishan3.jpg"
+    },
+    {
+      "id": "alishan4",
+      "title": "The Mossy Arch",
+      "sceneryId": "forest",
+      "moodIds": [
+        "quiet"
+      ],
+      "revealId": "alishan4",
+      "blurb": "A moss-covered stone arch spans a stepped channel surrounded by ferns and dense undergrowth.",
+      "story": "Near Alishan’s Sacred Tree Station, stepped stone streambeds help slow storm runoff and reduce erosion, protecting the banks where giant cypresses grow.",
+      "sourceFile": "photos/alishan4.jpg"
+    },
+    {
+      "id": "alishan5",
+      "title": "Shenmu in the Mist",
+      "sceneryId": "railway",
+      "moodIds": [
+        "misty"
+      ],
+      "revealId": "alishan5",
+      "blurb": "A red forest train rests beside a wooden platform as fog softens the trees and ferns on the surrounding slopes.",
+      "story": "When Shenmu Station was rebuilt in 2022, its platform was extended outward along the slope to preserve space for the native red cypresses.",
+      "sourceFile": "photos/alishan5.jpg"
+    },
+    {
+      "id": "alishan6",
+      "title": "Elder Sister Pond",
+      "sceneryId": "lake",
+      "moodIds": [
+        "misty",
+        "quiet"
+      ],
+      "revealId": "alishan6",
+      "blurb": "Two thatched pavilions and the surrounding misty forest are mirrored in the still green water.",
+      "story": "Local legends speak of two sisters who fell in love with the same man, their sorrow and tears forever linked to these neighboring ponds. The twin pavilions, built upon old cypress stumps, stand in memory of their story.",
+      "sourceFile": "photos/alishan6.jpg"
+    },
     {
       "id": "mianyue",
       "title": "Mianyue’s Cliffside Gallery",
@@ -138,6 +243,20 @@
         "mianyue5",
         "mianyue6",
         "mianyue7"
+      ]
+    },
+    {
+      "id": "alishan",
+      "title": "Alishan",
+      "summary": "Tea-covered hills and cloud-filled valleys around Eryanping, and the misty cypress forests, ponds and railway of Alishan National Forest Recreation Area.",
+      "story": "The Alishan region spans a range of mountain elevations, from the tea gardens around Eryanping at roughly 1,200–1,450 meters to the recreation area above 2,000 meters, where Taiwan’s cloud forests shelter ancient cypresses.",
+      "photoIds": [
+        "alishan",
+        "alishan2",
+        "alishan3",
+        "alishan4",
+        "alishan5",
+        "alishan6"
       ]
     }
   ]
