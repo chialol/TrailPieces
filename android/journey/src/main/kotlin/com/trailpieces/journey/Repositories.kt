@@ -25,6 +25,7 @@ interface RemoteContent {
     suspend fun reevaluate()
     suspend fun retry(packageId: String)
     suspend fun statuses(): List<PackageStatus>
+    suspend fun downloadedEditions(): List<PackageEdition>
     fun coverFile(photoId: String): java.io.File?
 }
 

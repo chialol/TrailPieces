@@ -46,6 +46,21 @@ class RemoteLibrary(
         mergeCatalogs(bundled, playable)
     }
 
+    fun downloadedEditions(progress: PlayerProgress): List<PackageEdition> = lock.withLock {
+        val ready = retainedSummaries(readDiscovery()).mapNotNull { summary ->
+            if (!isPlayable(summary, progress)) return@mapNotNull null
+            val file = metadataFile(summary.id)
+            if (!file.isFile) return@mapNotNull null
+            val document = PackageDocumentParser.parse(file.readText()) ?: return@mapNotNull null
+            if (!filesReady(document)) return@mapNotNull null
+            summary to document
+        }.sortedWith(compareBy({ it.first.order }, { it.first.title }))
+        covers = coverIndex(ready.map { it.second })
+        ready.map { (summary, document) ->
+            PackageEdition(summary.id, summary.title, document.editorial)
+        }
+    }
+
     fun coverFile(photoId: String): File? = lock.withLock {
         val relative = covers[photoId] ?: return null
         val file = root.resolve(relative)

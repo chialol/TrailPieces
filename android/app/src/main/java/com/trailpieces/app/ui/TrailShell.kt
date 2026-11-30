@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.trailpieces.app.R
+import com.trailpieces.journey.JourneyGraph
 
 internal enum class ShellTab {
     Home,
@@ -41,6 +42,7 @@ internal enum class ShellTab {
 /** Home, Explore, and Journal. Hidden while a puzzle or trail walk is open. */
 @Composable
 internal fun TrailShell(
+    graph: JourneyGraph,
     tab: ShellTab,
     onTabSelected: (ShellTab) -> Unit,
     onResume: () -> Unit,
@@ -64,11 +66,7 @@ internal fun TrailShell(
         ) {
             when (tab) {
                 ShellTab.Home -> HomePage(onResume = onResume)
-                ShellTab.Explore -> QuietPage(
-                    title = "Explore",
-                    subtitle = "Places & scenery",
-                    body = "Trails, moods, and the photographs along them.",
-                )
+                ShellTab.Explore -> ExplorePage(graph = graph)
                 ShellTab.Journal -> QuietPage(
                     title = "Journal",
                     subtitle = "Your discoveries",

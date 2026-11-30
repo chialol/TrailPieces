@@ -89,6 +89,7 @@ fun TrailPiecesApp() {
                 modifier = Modifier.fillMaxSize(),
             )
             AppDestination.Shell -> TrailShell(
+                graph = graph,
                 tab = tab,
                 onTabSelected = { tab = it },
                 onResume = { destination = AppDestination.Journey },

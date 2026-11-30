@@ -3,6 +3,7 @@ package com.trailpieces.app.journey
 import android.content.Context
 import com.trailpieces.journey.Catalog
 import com.trailpieces.journey.CatalogRepository
+import com.trailpieces.journey.PackageEdition
 import com.trailpieces.journey.PackageStatus
 import com.trailpieces.journey.ProgressRepository
 import com.trailpieces.journey.RemoteContent
@@ -56,6 +57,10 @@ class RemoteCatalogRepository(
 
     override suspend fun statuses(): List<PackageStatus> = withContext(Dispatchers.IO) {
         library.statuses(progress.load())
+    }
+
+    override suspend fun downloadedEditions(): List<PackageEdition> = withContext(Dispatchers.IO) {
+        library.downloadedEditions(progress.load())
     }
 
     override fun coverFile(photoId: String): File? = library.coverFile(photoId)
