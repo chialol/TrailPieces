@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 492 492">
+ <title>Trail Pieces — D, slimmer trail</title>
+ <defs><clipPath id="corners"><rect width="492" height="492" rx="99"/></clipPath></defs>
+ <g clip-path="url(#corners)">
+  <rect width="492" height="492" fill="#095535"/>
+  <!-- Far mountain: one concave socket, centered on the taller summit. -->
+  <path d="M -8 326 C 36 277 93 208 124 195 Q 140 188 146 197 C 158 222 194 222 206 197 Q 212 188 225 194 C 257 206 279 249 300 249 C 324 249 352 211 378 211 C 409 211 453 264 500 321 L 500 500 H -8 Z" fill="#ADC794"/>
+  <path d="M -8 326 C 36 277 93 208 124 195 Q 140 188 146 197 C 158 222 194 222 206 197 Q 212 188 225 194 C 257 206 279 249 300 249 C 324 249 352 211 378 211 C 409 211 453 264 500 321" fill="none" stroke="#FCFCF8" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M -8 375 C 45 334 90 308 134 310 C 177 310 209 334 244 334 C 282 334 328 302 382 302 C 427 302 465 324 500 345 V 500 H -8 Z" fill="#508B59"/>
+  <path d="M -8 438 C 42 417 94 405 137 405 C 193 405 235 442 290 442 C 341 442 395 419 442 420 Q 469 420 500 427 V 500 H -8 Z" fill="#095535"/>
+  <!-- Trail: progressive widening toward the foreground. -->
+  <path d="M 313 331 C 341 331 361 337 361 348 C 361 363 314 374 276 390 C 250 401 244 411 247 422 C 249 437 284 457 286 492 L 212 492 C 211 467 193 441 205 420 C 218 397 253 381 299 367 C 326 359 349 352 349 346 C 349 339 332 334 313 331 Z" fill="#FFD052"/>
+  <!-- Closed crescent shape, with a continuous white border on both arcs. -->
+  <path d="M 397 54 C 362 51 334 78 334 111 C 334 143 358 164 386 164 C 407 164 425 152 433 136 C 399 151 370 129 371 102 C 372 82 381 65 397 54 Z" fill="#FFCC45" stroke="#FCFCF8" stroke-width="8" stroke-linejoin="round"/>
+ </g>
+</svg>

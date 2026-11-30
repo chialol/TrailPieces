@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="forest_green">#2D6A4F</color>
-    <color name="cream">#F8F9FA</color>
+    <color name="deep_pine">#101C18</color>
+    <color name="forest">#293D32</color>
+    <color name="lichen">#A7BA96</color>
+    <color name="sunlight">#E9C38A</color>
+    <color name="parchment">#F0EBE0</color>
 </resources>

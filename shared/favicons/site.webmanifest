@@ -1,0 +1,19 @@
+{
+  "name": "Trail Pieces",
+  "short_name": "Trail Pieces",
+  "icons": [
+    {
+      "src": "/trail-pieces-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/trail-pieces-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#0d5938",
+  "background_color": "#0d5938",
+  "display": "standalone"
+}
