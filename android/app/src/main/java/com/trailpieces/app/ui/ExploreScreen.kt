@@ -43,6 +43,7 @@ import java.io.File
 @Composable
 internal fun ExplorePage(
     graph: JourneyGraph,
+    onOpenPlace: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var lensName by rememberSaveable { mutableStateOf(ExploreLens.Places.name) }
@@ -117,6 +118,11 @@ internal fun ExplorePage(
                 PlaceCard(
                     card = card,
                     cover = covers[card.coverPhotoId],
+                    onClick = if (lens == ExploreLens.Places) {
+                        { onOpenPlace(card.id) }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.padding(top = 22.dp),
                 )
             }
@@ -156,9 +162,10 @@ private fun ExploreChip(
 private fun PlaceCard(
     card: ExploreCard,
     cover: File?,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
+    Column(if (onClick == null) modifier else modifier.clickable(onClick = onClick)) {
         val context = LocalContext.current
         if (cover != null) {
             AsyncImage(

@@ -39,6 +39,91 @@ class ExploreCardsTest {
     }
 
     @Test
+    fun openingAPlaceKeepsCollectedPhotosAndSuggestsTheFirstGap() {
+        val edition = PackageEdition(
+            id = "taiwan",
+            title = "Taiwan",
+            catalog = catalog(
+                moods = emptyList(),
+                photos = listOf(
+                    photo("mianyue", title = "Mianyue's Cliffside Gallery", revealId = "mianyue-scene"),
+                    photo("mianyue3", title = "Before the First Light"),
+                    photo("mianyue5", title = "The Fern-Curtained Tunnel"),
+                ),
+                trails = listOf(
+                    Trail(
+                        id = "mianyue-line",
+                        title = "Mianyue Line",
+                        summary = "A former logging railway.",
+                        photoIds = listOf("mianyue", "gone", "mianyue3", "mianyue5"),
+                    ),
+                ),
+            ),
+        )
+        val detail = placeDetail(listOf(edition), "taiwan:mianyue-line", setOf("mianyue", "mianyue5"))
+        assertEquals("Taiwan", detail!!.eyebrow)
+        assertEquals("Mianyue Line", detail.title)
+        assertEquals("A former logging railway.", detail.summary)
+        assertEquals("mianyue", detail.heroPhotoId)
+        assertEquals(listOf("mianyue", "mianyue3", "mianyue5"), detail.stops.map { it.photoId })
+        assertEquals("mianyue-scene", detail.stops[0].revealId)
+        assertEquals("Mianyue's Cliffside Gallery", detail.stops[0].title)
+        assertEquals(
+            listOf(PlaceStopMark.Collected, PlaceStopMark.InProgress, PlaceStopMark.Collected),
+            detail.stops.map { it.mark },
+        )
+        assertEquals("mianyue3", detail.continuePhotoId)
+        assertEquals(2, detail.discovered)
+        assertEquals(3, detail.total)
+    }
+
+    @Test
+    fun stopsAfterTheFirstGapStayUndiscovered() {
+        val edition = PackageEdition(
+            id = "taiwan",
+            title = "Taiwan",
+            catalog = catalog(
+                moods = emptyList(),
+                photos = listOf(
+                    photo("mianyue"),
+                    photo("mianyue3"),
+                    photo("mianyue5"),
+                ),
+                trails = listOf(
+                    Trail(
+                        id = "mianyue-line",
+                        title = "Mianyue Line",
+                        summary = "",
+                        photoIds = listOf("mianyue", "mianyue3", "mianyue5"),
+                        story = "Built in 1915.",
+                    ),
+                ),
+            ),
+        )
+        val detail = placeDetail(listOf(edition), "taiwan:mianyue-line", setOf("mianyue"))!!
+        assertEquals("Built in 1915.", detail.summary)
+        assertEquals(
+            listOf(PlaceStopMark.Collected, PlaceStopMark.InProgress, PlaceStopMark.Undiscovered),
+            detail.stops.map { it.mark },
+        )
+        assertEquals("mianyue3", detail.continuePhotoId)
+    }
+
+    @Test
+    fun aFinishedPlaceContinuesFromTheFirstPhoto() {
+        val detail = placeDetail(listOf(taiwan()), "taiwan:mianyue-line", setOf("mianyue"))!!
+        assertEquals(PlaceStopMark.Collected, detail.stops.single().mark)
+        assertEquals("mianyue", detail.continuePhotoId)
+        assertEquals(1, detail.discovered)
+    }
+
+    @Test
+    fun aMissingPlaceIsAbsent() {
+        assertNull(placeDetail(listOf(taiwan()), "taiwan:nope", emptySet()))
+        assertNull(placeDetail(listOf(taiwan()), "nope", emptySet()))
+    }
+
+    @Test
     fun sceneryKeepsThePackageWhenEveryPhotoIsFromOnePlace() {
         val cards = exploreCards(listOf(taiwan()), ExploreLens.Scenery, setOf("mianyue"))
         val railway = cards.first { it.id == "railway" }
@@ -72,7 +157,9 @@ class ExploreCardsTest {
         id: String,
         sceneryId: String = "farmland",
         moodIds: List<String> = listOf("quiet"),
-    ) = Photo(id, id, sceneryId, moodIds, revealId = id, blurb = "")
+        title: String = id,
+        revealId: String = id,
+    ) = Photo(id, title, sceneryId, moodIds, revealId = revealId, blurb = "")
 
     private fun catalog(
         moods: List<Mood>,

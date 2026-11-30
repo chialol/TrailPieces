@@ -24,6 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +45,7 @@ internal enum class ShellTab {
     Journal,
 }
 
-/** Home, Explore, and Journal. Hidden while a puzzle or trail walk is open. */
+/** Home, Explore, and Journal. Hidden while a place or a puzzle is open. */
 @Composable
 internal fun TrailShell(
     graph: JourneyGraph,
@@ -48,15 +54,22 @@ internal fun TrailShell(
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var placeId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(tab) {
+        if (tab != ShellTab.Explore) placeId = null
+    }
+    val openPlaceId = placeId?.takeIf { tab == ShellTab.Explore && it.isNotEmpty() }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            TrailBottomBar(
-                selected = tab,
-                onSelected = onTabSelected,
-            )
+            if (openPlaceId == null) {
+                TrailBottomBar(
+                    selected = tab,
+                    onSelected = onTabSelected,
+                )
+            }
         },
     ) { padding ->
         Box(
@@ -64,14 +77,27 @@ internal fun TrailShell(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            when (tab) {
-                ShellTab.Home -> HomePage(onResume = onResume)
-                ShellTab.Explore -> ExplorePage(graph = graph)
-                ShellTab.Journal -> QuietPage(
-                    title = "Journal",
-                    subtitle = "Your discoveries",
-                    body = "Finished photographs, and the trails you walked, will be kept here.",
-                )
+            if (openPlaceId != null) {
+                key(openPlaceId) {
+                    PlaceScreen(
+                        graph = graph,
+                        placeId = openPlaceId,
+                        onBack = { placeId = null },
+                    )
+                }
+            } else {
+                when (tab) {
+                    ShellTab.Home -> HomePage(onResume = onResume)
+                    ShellTab.Explore -> ExplorePage(
+                        graph = graph,
+                        onOpenPlace = { placeId = it },
+                    )
+                    ShellTab.Journal -> QuietPage(
+                        title = "Journal",
+                        subtitle = "Your discoveries",
+                        body = "Finished photographs, and the trails you walked, will be kept here.",
+                    )
+                }
             }
         }
     }

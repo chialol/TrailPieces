@@ -93,6 +93,77 @@ private fun groupedCards(
     }
 }
 
+enum class PlaceStopMark {
+    Collected,
+    InProgress,
+    Undiscovered,
+}
+
+data class PlaceStop(
+    val photoId: String,
+    val revealId: String,
+    val title: String,
+    val mark: PlaceStopMark,
+)
+
+/** A place opened from Explore. Every photo stays open. */
+data class PlaceDetail(
+    val id: String,
+    val eyebrow: String,
+    val title: String,
+    val summary: String,
+    val heroPhotoId: String,
+    val discovered: Int,
+    val total: Int,
+    val stops: List<PlaceStop>,
+    /** First uncollected photo, or the first photo when the place is complete. */
+    val continuePhotoId: String,
+)
+
+/**
+ * [placeId] is the Places card id, `packageId:trailId`.
+ * The first uncollected photo in walk order is the suggested next stop.
+ * A later photo already collected stays collected.
+ */
+fun placeDetail(
+    editions: List<PackageEdition>,
+    placeId: String,
+    completedPhotoIds: Set<String>,
+): PlaceDetail? {
+    val parts = placeId.split(':', limit = 2)
+    if (parts.size != 2) return null
+    val edition = editions.firstOrNull { it.id == parts[0] } ?: return null
+    val trail = edition.catalog.trails.firstOrNull { it.id == parts[1] } ?: return null
+    val photosById = edition.catalog.photos.associateBy { it.id }
+    val photos = trail.photoIds.mapNotNull { photosById[it] }
+    if (photos.isEmpty()) return null
+    val firstOpen = photos.indexOfFirst { it.id !in completedPhotoIds }
+    val stops = photos.mapIndexed { index, photo ->
+        val mark = when {
+            photo.id in completedPhotoIds -> PlaceStopMark.Collected
+            index == firstOpen -> PlaceStopMark.InProgress
+            else -> PlaceStopMark.Undiscovered
+        }
+        PlaceStop(
+            photoId = photo.id,
+            revealId = photo.revealId,
+            title = photo.title,
+            mark = mark,
+        )
+    }
+    return PlaceDetail(
+        id = placeId,
+        eyebrow = edition.title,
+        title = trail.title,
+        summary = trail.summary.ifBlank { trail.story },
+        heroPhotoId = photos.first().id,
+        discovered = stops.count { it.mark == PlaceStopMark.Collected },
+        total = photos.size,
+        stops = stops,
+        continuePhotoId = if (firstOpen >= 0) photos[firstOpen].id else photos.first().id,
+    )
+}
+
 private fun card(
     id: String,
     eyebrow: String?,
