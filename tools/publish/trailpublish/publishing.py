@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -105,11 +106,19 @@ def publish_package(
     invalidate: bool = False,
     invalidator=None,
     cdn_get=None,
+    log=None,
 ) -> PublishReport:
     folder = folder.resolve()
-    built = _build_local(folder)
+    log = log or (lambda _message: None)
+    log("started")
+    built = _build_local(folder, log=log)
+    scene_files = sum(len(asset["scene"]["_files"]) for asset in built["assets"] if asset.get("scene"))
+    log(f"local package ready, {len(built['assets'])} photos, {scene_files} scene files")
     catalog, etag = read_catalog(store, config)
+    package_count = len(catalog.get("packages") or [])
+    log(f"read catalog, {package_count} packages")
     others = _other_packages(store, config, catalog, built["package"]["id"])
+    log(f"read other package metadata, {len(others['photos'])} photos")
     issues = remote_issues(
         folder,
         other_photos=others["photos"],
@@ -123,6 +132,7 @@ def publish_package(
     problems = approval_problems(folder)
     if problems:
         raise PublishError("\n".join(problems))
+    log("validated")
     for photo_id, digest in built["shas"].items():
         published = others["photos"].get(photo_id)
         if published and published != digest and not allow_identity_change:
@@ -147,8 +157,10 @@ def publish_package(
             + ". Pass --allow-identity-change to confirm."
         )
 
+    log("compared the package with the current release")
     release, reused = _choose_release(store, config, built, current, previous, diff)
     if release is None:
+        log("package matches the published release")
         if current and not dry_run:
             mark_published(folder, str(current["release"]))
         return PublishReport(
@@ -163,6 +175,7 @@ def publish_package(
             catalog_revision=catalog.get("revision"),
             note="",
         )
+    log(f"chose release {release}" + (", metadata already stored" if reused else ""))
 
     document = _document(built, release)
     body = dump_json(document)
@@ -170,6 +183,28 @@ def publish_package(
     metadata_key = content_key(prefix, document["metadataPath"])
     uploads: list[tuple[str, bytes, str, str]] = []
     skipped: list[str] = []
+    planned: list[tuple[str, bytes, str, str]] = []
+    for asset in built["assets"]:
+        planned.append((content_key(prefix, asset["path"]), asset["_bytes"], WEBP_TYPE, asset["sha256"]))
+        scene = asset.get("scene")
+        if scene:
+            for file_info in scene["_files"]:
+                planned.append(
+                    (
+                        content_key(prefix, f"{scene['path']}/{file_info['name']}"),
+                        file_info["bytes"],
+                        file_info["type"],
+                        file_info["sha256"],
+                    )
+                )
+    planned.append(
+        (content_key(prefix, document["cover"]["path"]), built["cover_bytes"], WEBP_TYPE, document["cover"]["sha256"])
+    )
+    if not reused:
+        planned.append((metadata_key, body, JSON_TYPE, sha256_bytes(body)))
+    else:
+        skipped.append(metadata_key)
+    log(f"comparing {len(planned)} objects with the origin")
 
     def queue(key: str, data: bytes, content_type: str, digest: str) -> None:
         if _same_object(store, key, digest):
@@ -177,25 +212,14 @@ def publish_package(
             return
         uploads.append((key, data, content_type, digest))
 
-    for asset in built["assets"]:
-        queue(content_key(prefix, asset["path"]), asset["_bytes"], WEBP_TYPE, asset["sha256"])
-        scene = asset.get("scene")
-        if scene:
-            for file_info in scene["_files"]:
-                queue(
-                    content_key(prefix, f"{scene['path']}/{file_info['name']}"),
-                    file_info["bytes"],
-                    file_info["type"],
-                    file_info["sha256"],
-                )
-    queue(content_key(prefix, document["cover"]["path"]), built["cover_bytes"], WEBP_TYPE, document["cover"]["sha256"])
-    if not reused:
-        queue(metadata_key, body, JSON_TYPE, sha256_bytes(body))
-    else:
-        skipped.append(metadata_key)
+    for index, (key, data, content_type, digest) in enumerate(planned, start=1):
+        queue(key, data, content_type, digest)
+        if index == 1 or index % 100 == 0 or index == len(planned):
+            log(f"compared {index}/{len(planned)} objects, {len(uploads)} to upload, {len(skipped)} present")
 
     upload_bytes = sum(len(item[1]) for item in uploads)
     if dry_run:
+        log("dry run finished, nothing written")
         return PublishReport(
             package_id=built["package"]["id"],
             release=str(release),
@@ -215,9 +239,18 @@ def publish_package(
     for key, data, content_type, digest in uploads:
         _upload_new(store, key, data, content_type=content_type, sha256=digest)
         uploaded_keys.append(key)
+        log(f"uploaded {key} ({len(data)} bytes)")
+    if not uploads:
+        log("nothing to upload")
 
     referenced = [item[0] for item in uploads] + skipped
-    missing = [key for key in referenced if store.head(key) is None]
+    log(f"confirming {len(referenced)} objects are on the origin")
+    missing = []
+    for index, key in enumerate(referenced, start=1):
+        if store.head(key) is None:
+            missing.append(key)
+        if index == 1 or index % 100 == 0 or index == len(referenced):
+            log(f"confirmed {index}/{len(referenced)} objects")
     if missing:
         raise PublishError(
             "Origin is missing "
@@ -230,6 +263,7 @@ def publish_package(
     catalog["revision"] = _stamp()
     catalog["schemaVersion"] = SCHEMA_VERSION
     _attach_registry(catalog, folder, store, config)
+    log("folded the registry into the catalog")
     try:
         _commit_catalog(store, config.catalog_key(), dump_json(catalog), etag)
     except PreconditionFailed as error:
@@ -238,13 +272,17 @@ def publish_package(
             "Run publish again."
         ) from error
 
+    log("wrote the catalog")
     note = "Origin objects are in place and the catalog points at this release."
     if invalidate:
         actor = invalidator or _default_invalidator
         invalidation = actor(config)
         note += f" Catalog invalidation {invalidation}."
+        log(f"invalidated the catalog ({invalidation})")
     note += " " + _verify_cdn(config, catalog["revision"], cdn_get)
+    log("checked CloudFront")
     mark_published(folder, str(release))
+    log("recorded the published snapshot")
     return PublishReport(
         package_id=built["package"]["id"],
         release=str(release),
@@ -396,15 +434,19 @@ def read_catalog(store: ObjectStore, config: PublishConfig) -> tuple[dict, str |
     return catalog, stored.etag
 
 
-def _build_local(folder: Path) -> dict:
+def _build_local(folder: Path, log=None) -> dict:
+    log = log or (lambda _message: None)
     package = load_json(folder / "package.json")
     metadata = load_json(folder / "metadata.json")
     assets = []
     shas = {}
-    for photo in metadata["photos"]:
+    photos = metadata["photos"]
+    for index, photo in enumerate(photos, start=1):
         source = folder / photo["sourceFile"]
         rendered_path = folder / "build" / "images" / f"{photo['id']}.webp"
+        started = time.perf_counter()
         rendered = render_webp(source, rendered_path)
+        image_s = time.perf_counter() - started
         data = rendered_path.read_bytes()
         short = rendered.sha256[:16]
         asset = {
@@ -416,11 +458,20 @@ def _build_local(folder: Path) -> dict:
             "bytes": rendered.byte_count,
             "_bytes": data,
         }
+        started = time.perf_counter()
         scene = _scene(folder, photo["id"])
+        scene_s = time.perf_counter() - started
+        scene_files = len(scene["_files"]) if scene else 0
+        scene_bytes = scene["bytes"] if scene else 0
         if scene is not None:
             asset["scene"] = scene
         assets.append(asset)
         shas[photo["id"]] = rendered.sha256
+        log(
+            f"photo {index}/{len(photos)} {photo['id']}: "
+            f"image {image_s:.1f}s, scene {scene_files} files {scene_s:.1f}s, "
+            f"{rendered.byte_count + scene_bytes} bytes"
+        )
     cover_id = package["coverPhotoId"]
     cover_source = next(item["_bytes"] for item in assets if item["photoId"] == cover_id)
     cover_file = folder / "build" / "cover.webp"
@@ -428,7 +479,9 @@ def _build_local(folder: Path) -> dict:
     cover_file.write_bytes(cover_source)
     # write_cover reads an image; give it the rendered puzzle image.
     puzzle = folder / "build" / "images" / f"{cover_id}.webp"
+    started = time.perf_counter()
     cover_bytes = write_cover(puzzle, cover_file)
+    log(f"cover {len(cover_bytes)} bytes, {time.perf_counter() - started:.1f}s")
     return {
         "package": package,
         "metadata": metadata,

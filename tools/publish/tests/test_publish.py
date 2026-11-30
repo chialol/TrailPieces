@@ -238,6 +238,19 @@ def test_publish_catalog_and_metadata_only_update(tmp_path: Path):
     assert store.put_keys[puts_before + len(new_puts) :] == []
 
 
+def test_publish_logs_phase_timings(tmp_path: Path):
+    _write_photo(tmp_path / "photos", "one.jpg", color=(12, 40, 12))
+    prepare(tmp_path, _options())
+    _fill(tmp_path)
+    approve(tmp_path)
+    messages = []
+    publish_package(tmp_path, MemoryStore(), CONFIG, dry_run=True, log=messages.append)
+    assert messages[0] == "started"
+    assert any(message.startswith("photo 1/1 one:") for message in messages)
+    assert any(message.startswith("comparing ") for message in messages)
+    assert messages[-1] == "dry run finished, nothing written"
+
+
 def test_dry_run_writes_nothing(tmp_path: Path):
     _write_photo(tmp_path / "photos", "one.jpg")
     prepare(tmp_path, _options())

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 from trailpublish.config import load_config, resolve_config_path
@@ -175,6 +176,19 @@ def _validate(folder: Path) -> int:
     return 0
 
 
+def _phase_log(label: str):
+    started = time.perf_counter()
+    last = started
+
+    def log(message: str) -> None:
+        nonlocal last
+        now = time.perf_counter()
+        print(f"{label}: {message}  +{now - last:.1f}s  {now - started:.1f}s total", flush=True)
+        last = now
+
+    return log
+
+
 def _publish(args, store, config) -> int:
     folder = Path(args.folder)
     report = publish_package(
@@ -185,6 +199,7 @@ def _publish(args, store, config) -> int:
         allow_removals=args.allow_removals,
         allow_identity_change=args.allow_identity_change,
         share_bundled=args.share_bundled_id,
+        log=_phase_log("dry run"),
     )
     print(report.text())
     if args.dry_run or report.unchanged:
@@ -202,6 +217,7 @@ def _publish(args, store, config) -> int:
         allow_identity_change=args.allow_identity_change,
         share_bundled=args.share_bundled_id,
         invalidate=args.invalidate or config.invalidate_catalog,
+        log=_phase_log("publish"),
     )
     print(final.text())
     return 0
