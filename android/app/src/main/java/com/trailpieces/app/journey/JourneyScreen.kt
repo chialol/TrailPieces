@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.trailpieces.app.layers.v3.FieldGuide
 import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
 import com.trailpieces.journey.Catalog
@@ -300,10 +301,15 @@ private fun JourneyReady(
             } else {
                 Box(modifier.fillMaxSize()) {
                     key(photo.id) {
-                        val trailTitle = (
-                            place.trailId?.let { index.trail(it) }
-                                ?: index.trailsForPhoto(photo.id).firstOrNull()
-                            )?.title.orEmpty()
+                        val trail = place.trailId?.let { index.trail(it) }
+                            ?: index.trailsForPhoto(photo.id).firstOrNull()
+                        val trailTitle = trail?.title.orEmpty()
+                        val counted = session.progress.completedPhotoIds + photo.id
+                        val nextPhoto = trail?.photoIds?.let { ids ->
+                            val at = ids.indexOf(photo.id)
+                            val order = if (at < 0) ids else ids.drop(at + 1) + ids.take(at.coerceAtLeast(0))
+                            order.firstOrNull { it !in counted }?.let { index.photo(it) }
+                        }
                         RevealScreen(
                             onBack = {
                                 session.offer = null
@@ -313,6 +319,26 @@ private fun JourneyReady(
                             initialSceneId = photo.revealId,
                             startCompleted = photo.id in session.progress.completedPhotoIds,
                             ending = RevealEnding(photo.title, trailTitle),
+                            guide = FieldGuide(
+                                title = photo.title,
+                                location = trailTitle,
+                                paragraphs = listOfNotNull(photo.story.takeIf { it.isNotBlank() }),
+                                trailTitle = trailTitle,
+                                discovered = trail?.photoIds?.count { it in counted } ?: 0,
+                                total = trail?.photoIds?.size ?: 0,
+                                nextTitle = nextPhoto?.title,
+                                nextCover = nextPhoto?.let { graph.remote?.coverFile(it.id) },
+                            ),
+                            onContinue = {
+                                val offer = session.offer?.takeIf { session.offerPhotoId == photo.id }
+                                if (offer != null) {
+                                    continueFrom(session, offer)
+                                } else if (nextPhoto != null) {
+                                    openPhoto(session, catalog, nextPhoto.id, trail?.id)
+                                } else {
+                                    pop(session)
+                                }
+                            },
                             readingBand = true,
                             onCompleted = { session.onPhotoCompleted(catalog, graph, saveScope) },
                             onPresentationSettled = { session.panelReady = true },

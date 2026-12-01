@@ -16,6 +16,22 @@ data class RevealEnding(
 )
 
 /**
+ * The field-guide page opened from the finished photograph.
+ * [nextCover] is a Coil model, usually a file. Details and the photographer
+ * are omitted until a photo actually has them.
+ */
+data class FieldGuide(
+    val title: String,
+    val location: String,
+    val paragraphs: List<String>,
+    val trailTitle: String,
+    val discovered: Int,
+    val total: Int,
+    val nextTitle: String? = null,
+    val nextCover: Any? = null,
+)
+
+/**
  * Timings for the ending, measured from the moment the last piece locks.
  * A tap runs [SkipMs] instead of waiting out the rest.
  */

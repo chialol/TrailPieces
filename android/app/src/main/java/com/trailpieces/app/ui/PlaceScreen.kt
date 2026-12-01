@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.trailpieces.app.layers.v3.FieldGuide
 import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
 import com.trailpieces.journey.JourneyGraph
@@ -124,18 +125,35 @@ internal fun PlaceScreen(
         }
         if (playing != null) {
             key(playing.photoId) {
+                val place = detail
+                val edition = editions?.firstOrNull { it.id == placeId.substringBefore(':') }
+                val catalogPhoto = edition?.catalog?.photos?.firstOrNull { it.id == playing.photoId }
+                val done = completed + playing.photoId
+                val next = place?.let { nextUnread(it.stops, playing.photoId, done) }
+                val location = place?.let {
+                    listOf(it.title, it.eyebrow).filter { part -> part.isNotBlank() }.distinct().joinToString(" · ")
+                }.orEmpty()
                 RevealScreen(
                     onBack = { playingPhotoId = null },
                     initialSceneId = playing.revealId,
                     startCompleted = playingAlreadyDone,
-                    ending = detail?.let { place ->
-                        RevealEnding(
+                    ending = place?.let { RevealEnding(playing.title, location) },
+                    guide = place?.let {
+                        FieldGuide(
                             title = playing.title,
-                            location = listOf(place.title, place.eyebrow)
-                                .filter { it.isNotBlank() }
-                                .distinct()
-                                .joinToString(" · "),
+                            location = location,
+                            paragraphs = listOfNotNull(catalogPhoto?.story?.takeIf { it.isNotBlank() }),
+                            trailTitle = it.title,
+                            discovered = it.stops.count { stop -> stop.photoId in done },
+                            total = it.stops.size,
+                            nextTitle = next?.title,
+                            nextCover = next?.let { stop -> covers[stop.photoId] },
                         )
+                    },
+                    onContinue = {
+                        val stop = next ?: return@RevealScreen
+                        playingAlreadyDone = false
+                        playingPhotoId = stop.photoId
                     },
                     onCompleted = {
                         val photoId = playing.photoId
@@ -150,6 +168,13 @@ internal fun PlaceScreen(
             }
         }
     }
+}
+
+private fun nextUnread(stops: List<PlaceStop>, currentId: String, done: Set<String>): PlaceStop? {
+    val index = stops.indexOfFirst { it.photoId == currentId }
+    val later = if (index < 0) stops else stops.drop(index + 1)
+    later.firstOrNull { it.photoId !in done }?.let { return it }
+    return stops.take(index.coerceAtLeast(0)).firstOrNull { it.photoId !in done }
 }
 
 @Composable

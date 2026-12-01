@@ -1,7 +1,16 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
 package com.trailpieces.app.layers.v3
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -46,6 +55,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -135,6 +146,8 @@ fun RevealScreen(
     feedback: RevealFeedback = rememberPieceReward(),
     ambience: SceneAmbience = QuietSceneAmbience,
     ending: RevealEnding? = null,
+    guide: FieldGuide? = null,
+    onContinue: () -> Unit = {},
     initialSceneId: String? = null,
     onCompleted: () -> Unit = {},
     onPresentationSettled: () -> Unit = {},
@@ -171,6 +184,8 @@ fun RevealScreen(
                     feedback = feedback,
                     ambience = ambience,
                     ending = ending,
+                    guide = guide,
+                    onContinue = onContinue,
                     onCompleted = onCompleted,
                     onPresentationSettled = onPresentationSettled,
                     onReplayStarted = onReplayStarted,
@@ -319,6 +334,8 @@ private fun RevealPlayfield(
     feedback: RevealFeedback,
     ambience: SceneAmbience,
     ending: RevealEnding?,
+    guide: FieldGuide?,
+    onContinue: () -> Unit,
     onCompleted: () -> Unit,
     onPresentationSettled: () -> Unit,
     onReplayStarted: () -> Unit,
@@ -361,6 +378,8 @@ private fun RevealPlayfield(
             feedback = feedback,
             ambience = ambience,
             ending = ending,
+            guide = guide,
+            onContinue = onContinue,
             onBack = onBack,
             onReplay = {
                 showFinished = false
@@ -379,6 +398,7 @@ private fun RevealPlayfield(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun RevealRound(
     scene: RevealScene,
@@ -386,6 +406,8 @@ private fun RevealRound(
     feedback: RevealFeedback,
     ambience: SceneAmbience,
     ending: RevealEnding?,
+    guide: FieldGuide?,
+    onContinue: () -> Unit,
     onBack: () -> Unit,
     onReplay: () -> Unit,
     onCompleted: () -> Unit,
@@ -409,7 +431,9 @@ private fun RevealRound(
     }
     val settledAlready = startCompleted && !celebrate
     var viewingPhoto by remember { mutableStateOf(false) }
+    var storyOpen by remember { mutableStateOf(false) }
     val openPhotoTouch = remember { MutableInteractionSource() }
+    val revealRest by animateFloatAsState(if (storyOpen) 0f else 1f, tween(420), label = "revealRest")
     val finale = remember {
         Finale(
             aliveStart = if (settledAlready) 1f else 0f,
@@ -665,9 +689,12 @@ private fun RevealRound(
     }
 
     val complete = session.isComplete
+    BackHandler(enabled = storyOpen && !viewingPhoto) { storyOpen = false }
 
+    SharedTransitionLayout(modifier.fillMaxSize()) {
+    val transition = this
     Box(
-        modifier = modifier
+        Modifier
             .fillMaxSize()
             .background(Backdrop)
             .onGloballyPositioned { geo.rootOrigin = it.positionInRoot() },
@@ -680,7 +707,7 @@ private fun RevealRound(
             PlayTopBar(
                 placed = session.placedCount,
                 total = session.pieces.size,
-                barAlpha = maxOf(finale.chrome.value, finale.card.value),
+                barAlpha = maxOf(finale.chrome.value, finale.card.value) * revealRest,
                 progressAlpha = finale.chrome.value * (1f - finale.card.value),
                 onBack = onBack,
                 onReplay = onReplay,
@@ -813,29 +840,76 @@ private fun RevealRound(
                                     }
                                     .verticalScroll(bandScroll, enabled = cardT > 0.9f),
                             ) {
-                                Box(Modifier.align(Alignment.CenterHorizontally)) {
-                                    FramedPhoto(
-                                        if (settled) {
-                                            Modifier.clickable(
-                                                interactionSource = openPhotoTouch,
-                                                indication = null,
-                                                onClick = { viewingPhoto = true },
+                                if (guide != null) {
+                                    AnimatedVisibility(
+                                        visible = !storyOpen,
+                                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                                        enter = fadeIn(tween(480)),
+                                        exit = fadeOut(tween(360)),
+                                    ) {
+                                        Box {
+                                            FramedPhoto(
+                                                with(transition) {
+                                                    Modifier
+                                                        .sharedElement(
+                                                            rememberSharedContentState(HeroKey),
+                                                            this@AnimatedVisibility,
+                                                            boundsTransform = GuideBounds,
+                                                        )
+                                                        .clickable(
+                                                            interactionSource = openPhotoTouch,
+                                                            indication = null,
+                                                            onClick = { viewingPhoto = true },
+                                                        )
+                                                },
                                             )
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    if (settled) {
-                                        ViewPhotoButton(
-                                            onClick = { viewingPhoto = true },
-                                            modifier = Modifier
-                                                .align(Alignment.BottomEnd)
-                                                .padding(12.dp),
+                                            if (settled) {
+                                                ViewPhotoButton(
+                                                    onClick = { viewingPhoto = true },
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .padding(12.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Box(Modifier.align(Alignment.CenterHorizontally)) {
+                                        FramedPhoto(
+                                            if (settled) {
+                                                Modifier.clickable(
+                                                    interactionSource = openPhotoTouch,
+                                                    indication = null,
+                                                    onClick = { viewingPhoto = true },
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
                                         )
+                                        if (settled) {
+                                            ViewPhotoButton(
+                                                onClick = { viewingPhoto = true },
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(12.dp),
+                                            )
+                                        }
                                     }
                                 }
                                 if (cardT > 0f) {
-                                    DiscoveryCopy(cardEnding, cardT)
+                                    with(transition) {
+                                        DiscoveryCopy(
+                                            ending = cardEnding,
+                                            alpha = cardT,
+                                            restAlpha = revealRest,
+                                            storyOpen = storyOpen,
+                                            onDiscover = if (settled && guide != null) {
+                                                { storyOpen = true }
+                                            } else {
+                                                null
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         } else {
@@ -940,6 +1014,27 @@ private fun RevealRound(
             }
         }
         val shownEnding = ending
+        val page = guide
+        if (page != null) {
+            AnimatedVisibility(
+                visible = storyOpen,
+                enter = fadeIn(tween(640, delayMillis = 80)),
+                exit = fadeOut(tween(360)),
+            ) {
+                with(transition) {
+                    FieldGuidePage(
+                        image = bitmaps.alive,
+                        aspect = scene.aspectRatio,
+                        guide = page,
+                        visibility = this@AnimatedVisibility,
+                        onClose = { storyOpen = false },
+                        onLeave = onBack,
+                        onContinue = onContinue,
+                        onOpenPhoto = { viewingPhoto = true },
+                    )
+                }
+            }
+        }
         if (viewingPhoto && shownEnding != null) {
             PhotographViewer(
                 image = bitmaps.alive,
@@ -949,6 +1044,7 @@ private fun RevealRound(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
     }
 }
 
@@ -1199,8 +1295,15 @@ private fun ViewPhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun DiscoveryCopy(ending: RevealEnding, alpha: Float) {
+private fun SharedTransitionScope.DiscoveryCopy(
+    ending: RevealEnding,
+    alpha: Float,
+    restAlpha: Float,
+    storyOpen: Boolean,
+    onDiscover: (() -> Unit)?,
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -1217,25 +1320,54 @@ private fun DiscoveryCopy(ending: RevealEnding, alpha: Float) {
             style = MaterialTheme.typography.labelSmall,
             color = Sunlight,
             letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing,
+            modifier = Modifier.graphicsLayer { this.alpha = restAlpha },
         )
-        Text(
-            text = ending.title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = OnBackdrop,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 14.dp),
-        )
-        if (ending.location.isNotBlank()) {
+        AnimatedVisibility(
+            visible = !storyOpen,
+            enter = fadeIn(tween(480)),
+            exit = fadeOut(tween(360)),
+        ) {
             Text(
-                text = ending.location,
-                style = MaterialTheme.typography.bodyLarge,
-                color = OnBackdrop.copy(alpha = 0.72f),
+                text = ending.title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = OnBackdrop,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .sharedBounds(
+                        rememberSharedContentState(TitleKey),
+                        this@AnimatedVisibility,
+                        boundsTransform = GuideBounds,
+                        resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                    ),
             )
         }
+        if (ending.location.isNotBlank()) {
+            AnimatedVisibility(
+                visible = !storyOpen,
+                enter = fadeIn(tween(480)),
+                exit = fadeOut(tween(360)),
+            ) {
+                Text(
+                    text = ending.location,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = OnBackdrop.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .sharedBounds(
+                            rememberSharedContentState(PlaceKey),
+                            this@AnimatedVisibility,
+                            boundsTransform = GuideBounds,
+                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                        ),
+                )
+            }
+        }
         Row(
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .graphicsLayer { this.alpha = restAlpha },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -1250,6 +1382,23 @@ private fun DiscoveryCopy(ending: RevealEnding, alpha: Float) {
                 color = OnBackdrop.copy(alpha = 0.72f),
                 modifier = Modifier.padding(start = 6.dp),
             )
+        }
+        if (onDiscover != null) {
+            Button(
+                onClick = onDiscover,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 22.dp)
+                    .graphicsLayer { this.alpha = restAlpha },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            ) {
+                Text("Discover its story", style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
