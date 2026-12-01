@@ -14,6 +14,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -76,9 +77,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -405,6 +408,8 @@ private fun RevealRound(
         }
     }
     val settledAlready = startCompleted && !celebrate
+    var viewingPhoto by remember { mutableStateOf(false) }
+    val openPhotoTouch = remember { MutableInteractionSource() }
     val finale = remember {
         Finale(
             aliveStart = if (settledAlready) 1f else 0f,
@@ -808,9 +813,27 @@ private fun RevealRound(
                                     }
                                     .verticalScroll(bandScroll, enabled = cardT > 0.9f),
                             ) {
-                                FramedPhoto(
-                                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                                )
+                                Box(Modifier.align(Alignment.CenterHorizontally)) {
+                                    FramedPhoto(
+                                        if (settled) {
+                                            Modifier.clickable(
+                                                interactionSource = openPhotoTouch,
+                                                indication = null,
+                                                onClick = { viewingPhoto = true },
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    if (settled) {
+                                        ViewPhotoButton(
+                                            onClick = { viewingPhoto = true },
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(12.dp),
+                                        )
+                                    }
+                                }
                                 if (cardT > 0f) {
                                     DiscoveryCopy(cardEnding, cardT)
                                 }
@@ -915,6 +938,16 @@ private fun RevealRound(
             if (grow > 0f) {
                 drawScaled(lift, topLeft, w, h, alpha = grow)
             }
+        }
+        val shownEnding = ending
+        if (viewingPhoto && shownEnding != null) {
+            PhotographViewer(
+                image = bitmaps.alive,
+                title = shownEnding.title,
+                location = shownEnding.location,
+                onClose = { viewingPhoto = false },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -1133,6 +1166,36 @@ private fun PieceTray(
             Spacer(Modifier.height(48.dp + StripIconHeight))
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun ViewPhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(14.dp)) {
+            val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+            val inset = 1.dp.toPx()
+            val arm = size.minDimension * 0.42f
+            val right = size.width - inset
+            val bottom = size.height - inset
+            drawLine(OnBackdrop, Offset(right - arm, inset), Offset(right, inset), strokeWidth = stroke.width, cap = stroke.cap)
+            drawLine(OnBackdrop, Offset(right, inset), Offset(right, inset + arm), strokeWidth = stroke.width, cap = stroke.cap)
+            drawLine(OnBackdrop, Offset(inset, bottom - arm), Offset(inset, bottom), strokeWidth = stroke.width, cap = stroke.cap)
+            drawLine(OnBackdrop, Offset(inset, bottom), Offset(inset + arm, bottom), strokeWidth = stroke.width, cap = stroke.cap)
+        }
+        Text(
+            text = "View photo",
+            style = MaterialTheme.typography.labelMedium,
+            color = OnBackdrop,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
