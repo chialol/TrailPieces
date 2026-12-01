@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -101,7 +102,7 @@ private const val CenterMs = 140
 /** Midpoint of the piece. The finger stays here so the piece can reach the bottom edge. */
 private val PieceCenter = Offset(0.5f, 0.5f)
 private const val ReturnMs = 260
-private const val SettleSlide = 0.3f
+internal const val SettleSlide = 0.3f
 private const val SettleMs = 520
 private const val AliveMs = 1100
 private const val SheenMs = 1500
@@ -115,7 +116,7 @@ private val MaxBand = 300.dp
 fun RevealScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    feedback: RevealFeedback = SilentRevealFeedback,
+    feedback: RevealFeedback = rememberPieceReward(),
     initialSceneId: String? = null,
     onCompleted: () -> Unit = {},
     onPresentationSettled: () -> Unit = {},
@@ -266,7 +267,7 @@ private class PlayGeometry {
     val iconTopLeftInRoot = HashMap<Int, Offset>()
 }
 
-private class Settle(val pieceId: Int, val fromScene: Offset) {
+internal class Settle(val pieceId: Int, val fromScene: Offset) {
     val progress = Animatable(0f)
 }
 
@@ -365,6 +366,11 @@ private fun RevealRound(
         RevealSession(scene).also { if (startCompleted || celebrate) it.restoreComplete() }
     }
     session.feedback = feedback
+    if (feedback is PieceReward) {
+        DisposableEffect(feedback) {
+            onDispose { feedback.dismiss() }
+        }
+    }
     val drag = remember { DragState() }
     val geo = remember { PlayGeometry() }
     val settledAlready = startCompleted && !celebrate
@@ -712,6 +718,7 @@ private fun RevealRound(
                                 bitmaps = bitmaps,
                                 placedIds = session.placedIds,
                                 settle = settle,
+                                feedback = feedback,
                                 finale = finale,
                                 visibleLeft = if (pans) scroll.value.toFloat() else 0f,
                                 visibleWidth = if (pans) viewW else size.width,
@@ -777,6 +784,7 @@ private fun DrawScope.drawPhoto(
     bitmaps: RevealBitmaps,
     placedIds: List<Int>,
     settle: Settle?,
+    feedback: RevealFeedback,
     finale: Finale,
     visibleLeft: Float,
     visibleWidth: Float,
@@ -804,6 +812,10 @@ private fun DrawScope.drawPhoto(
             val fade = 1f - (t - SettleSlide) / (1f - SettleSlide)
             drawLift(lift, home, scene.liftPad, scale, alpha = fade.coerceIn(0f, 1f))
         }
+    }
+
+    if (feedback is PieceReward) {
+        drawLockBrighten(feedback, scene, bitmaps, scale, settle)
     }
 
     val alive = finale.alive.value

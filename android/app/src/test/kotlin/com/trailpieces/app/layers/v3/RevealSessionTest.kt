@@ -9,6 +9,33 @@ import org.junit.Test
 
 class RevealSessionTest {
     @Test
+    fun aGrabReportsAndAMissDoesNotLock() {
+        val feedback = RecordingFeedback()
+        val session = RevealSession(scene(), feedback)
+        val imageTopLeft = Offset(0f, 100f)
+
+        session.startDrag(1)
+        assertEquals(listOf(1), feedback.lifted)
+        assertEquals(
+            PlaceOutcome.Missed,
+            session.tryPlace(Offset(0f, 0f), imageTopLeft, imageWidthPx = 1000f, snapThresholdPx = 72f),
+        )
+        assertTrue(feedback.locked.isEmpty())
+
+        session.startDrag(1)
+        assertEquals(
+            PlaceOutcome.Locked,
+            session.tryPlace(Offset(100f, 300f), imageTopLeft, imageWidthPx = 1000f, snapThresholdPx = 72f),
+        )
+        assertEquals(listOf(1, 1), feedback.lifted)
+        assertEquals(listOf(1), feedback.locked)
+
+        session.startDrag(1)
+        assertNull(session.draggingId)
+        assertEquals(listOf(1, 1), feedback.lifted)
+    }
+
+    @Test
     fun anyUnplacedPieceCanBeDragged() {
         val session = RevealSession(scene())
         session.startDrag(2)
@@ -256,8 +283,13 @@ class RevealSessionTest {
     )
 
     private class RecordingFeedback : RevealFeedback {
+        val lifted = mutableListOf<Int>()
         val locked = mutableListOf<Int>()
         var aliveCount = 0
+        override fun onLift(pieceId: Int) {
+            lifted += pieceId
+        }
+
         override fun onCorrectRelease(pieceId: Int) {
             locked += pieceId
         }

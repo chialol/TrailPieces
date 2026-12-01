@@ -59,6 +59,7 @@ class RevealSession(
         if (draggingId != null || selectedId != null) return
         if (pieces.none { it.id == pieceId } || pieceId in _placed) return
         draggingId = pieceId
+        feedback.onLift(pieceId)
     }
 
     fun cancelDrag() {
