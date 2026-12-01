@@ -129,7 +129,7 @@ fun anchoredTopLeft(
 
 enum class StripGesture { Pending, Scroll, Drag }
 
-/** A downward move claims the piece. A sideways move leaves the strip free to scroll. */
+/** A vertical move claims the piece. A sideways move leaves the strip free to scroll. */
 fun classifyStripMove(dx: Float, dy: Float, slop: Float): StripGesture {
     if (hypot(dx, dy) < slop) return StripGesture.Pending
     return if (abs(dy) >= abs(dx)) StripGesture.Drag else StripGesture.Scroll

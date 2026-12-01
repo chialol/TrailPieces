@@ -188,9 +188,10 @@ class RevealSessionTest {
     }
 
     @Test
-    fun aDownwardMoveClaimsThePieceAndASidewaysMoveScrolls() {
+    fun aVerticalMoveClaimsThePieceAndASidewaysMoveScrolls() {
         assertEquals(StripGesture.Pending, classifyStripMove(dx = 2f, dy = 3f, slop = 12f))
         assertEquals(StripGesture.Drag, classifyStripMove(dx = 4f, dy = 20f, slop = 12f))
+        assertEquals(StripGesture.Drag, classifyStripMove(dx = 4f, dy = -20f, slop = 12f))
         assertEquals(StripGesture.Scroll, classifyStripMove(dx = 20f, dy = 4f, slop = 12f))
     }
 

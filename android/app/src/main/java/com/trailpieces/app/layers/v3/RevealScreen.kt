@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,19 +27,26 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,11 +87,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.trailpieces.app.R
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -96,6 +109,8 @@ private val StripIconHeight = 76.dp
 private val IconMaxWidth = 180.dp
 private val Backdrop = Color(0xFF0D0E0C)
 private val OnBackdrop = Color(0xFFE9E5DA)
+private val Sunlight = Color(0xFFE9C38A)
+private const val HintMs = 700
 
 private const val GrowMs = 170
 private const val CenterMs = 140
@@ -392,6 +407,9 @@ private fun RevealRound(
     val scroll = rememberScrollState()
     val bandScroll = rememberScrollState()
     val snapThresholdPx = with(density) { SnapThresholdDp.toPx() }
+    var hintPieceId by remember { mutableStateOf<Int?>(null) }
+    val hintAlpha = remember { Animatable(0f) }
+    var hintJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
         if (celebrate) return@LaunchedEffect
@@ -570,6 +588,28 @@ private fun RevealRound(
         drag.pieceId = piece.id
     }
 
+    fun showHint() {
+        if (drag.returning || drag.pieceId != null) return
+        val piece = session.inspected
+            ?: session.pieces.firstOrNull { it.id !in session.placedIds }
+            ?: return
+        hintJob?.cancel()
+        hintJob = scope.launch {
+            hintPieceId = piece.id
+            hintAlpha.snapTo(0.4f)
+            val widthPx = fit.widthPx
+            if (widthPx > 1f && fit.pans(geo.viewW)) {
+                val scale = widthPx / scene.width.toFloat()
+                val center = (piece.bbox.left + piece.bbox.right) / 2f * scale
+                val target = (center - geo.viewW / 2f).roundToInt().coerceIn(0, scroll.maxValue)
+                scroll.animateScrollTo(target)
+            }
+            delay(480)
+            hintAlpha.animateTo(0f, tween(HintMs, easing = FastOutSlowInEasing))
+            if (hintPieceId == piece.id) hintPieceId = null
+        }
+    }
+
     val complete = session.isComplete
 
     Box(
@@ -578,43 +618,17 @@ private fun RevealRound(
             .background(Backdrop)
             .onGloballyPositioned { geo.rootOrigin = it.positionInRoot() },
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(StripIconHeight + 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnBackdrop)
-                }
-                if (complete) {
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onReplay) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Play again", tint = OnBackdrop)
-                    }
-                } else {
-                    WaitingRow(
-                        session = session,
-                        bitmaps = bitmaps,
-                        drag = drag,
-                        geo = geo,
-                        modifier = Modifier.weight(1f),
-                        onTap = { piece ->
-                            if (drag.returning || drag.pieceId != null) return@WaitingRow
-                            session.select(piece.id)
-                        },
-                        onDragStart = { piece, fingerInRoot, grab, iconSize, iconTopLeft ->
-                            beginDrag(piece, fingerInRoot, grab, iconSize, iconTopLeft)
-                        },
-                        onDrag = { fingerInRoot ->
-                            if (!drag.returning && drag.pieceId != null) drag.finger = fingerInRoot
-                        },
-                        onDragEnd = { if (!drag.returning) release() },
-                        onDragCancel = { cancelDrag() },
-                    )
-                }
-            }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            PlayTopBar(
+                placed = session.placedCount,
+                total = session.pieces.size,
+                onBack = onBack,
+                onReplay = onReplay,
+            )
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -720,11 +734,23 @@ private fun RevealRound(
                                 settle = settle,
                                 feedback = feedback,
                                 finale = finale,
+                                hintPieceId = hintPieceId,
+                                hintAlpha = if (hintPieceId != null) hintAlpha.value else 0f,
                                 visibleLeft = if (pans) scroll.value.toFloat() else 0f,
                                 visibleWidth = if (pans) viewW else size.width,
                             )
                         }
                     }
+                }
+                if (pans && !settled) {
+                    ViewportTrack(
+                        scroll = scroll,
+                        imageWidthPx = shown.widthPx,
+                        viewWidthPx = viewW,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .offset(y = (-18).dp),
+                    )
                 }
                 if (settled && plan.bandPx > 1f) {
                     Column(
@@ -748,6 +774,26 @@ private fun RevealRound(
                     )
                 }
             }
+            PieceTray(
+                visible = !complete,
+                session = session,
+                bitmaps = bitmaps,
+                drag = drag,
+                geo = geo,
+                onHint = ::showHint,
+                onTap = { piece ->
+                    if (drag.returning || drag.pieceId != null) return@PieceTray
+                    session.select(piece.id)
+                },
+                onDragStart = { piece, fingerInRoot, grab, iconSize, iconTopLeft ->
+                    beginDrag(piece, fingerInRoot, grab, iconSize, iconTopLeft)
+                },
+                onDrag = { fingerInRoot ->
+                    if (!drag.returning && drag.pieceId != null) drag.finger = fingerInRoot
+                },
+                onDragEnd = { if (!drag.returning) release() },
+                onDragCancel = { cancelDrag() },
+            )
         }
 
         Canvas(
@@ -786,6 +832,8 @@ private fun DrawScope.drawPhoto(
     settle: Settle?,
     feedback: RevealFeedback,
     finale: Finale,
+    hintPieceId: Int?,
+    hintAlpha: Float,
     visibleLeft: Float,
     visibleWidth: Float,
 ) {
@@ -816,6 +864,10 @@ private fun DrawScope.drawPhoto(
 
     if (feedback is PieceReward) {
         drawLockBrighten(feedback, scene, bitmaps, scale, settle)
+    }
+
+    if (hintPieceId != null && hintAlpha > 0.01f && hintPieceId !in placedIds && hintPieceId != settle?.pieceId) {
+        drawCrop(scene, bitmaps, hintPieceId, scale, alpha = hintAlpha)
     }
 
     val alive = finale.alive.value
@@ -865,7 +917,13 @@ private fun DrawScope.drawScaled(image: ImageBitmap, topLeft: Offset, width: Flo
     }
 }
 
-private fun DrawScope.drawCrop(scene: RevealScene, bitmaps: RevealBitmaps, id: Int, scale: Float) {
+private fun DrawScope.drawCrop(
+    scene: RevealScene,
+    bitmaps: RevealBitmaps,
+    id: Int,
+    scale: Float,
+    alpha: Float = 1f,
+) {
     val crop = bitmaps.crops[id] ?: return
     val piece = scene.pieces.first { it.id == id }
     drawImage(
@@ -875,6 +933,7 @@ private fun DrawScope.drawCrop(scene: RevealScene, bitmaps: RevealBitmaps, id: I
             (crop.width * scale).roundToInt().coerceAtLeast(1),
             (crop.height * scale).roundToInt().coerceAtLeast(1),
         ),
+        alpha = alpha,
     )
 }
 
@@ -891,6 +950,135 @@ private fun DrawScope.drawLift(lift: ImageBitmap, pieceTopLeftScene: Offset, pad
         ),
         alpha = alpha,
     )
+}
+
+@Composable
+private fun PlayTopBar(
+    placed: Int,
+    total: Int,
+    onBack: () -> Unit,
+    onReplay: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnBackdrop)
+        }
+        Text(
+            text = "$placed / $total pieces",
+            style = MaterialTheme.typography.bodyMedium,
+            color = OnBackdrop,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Menu", tint = OnBackdrop)
+            }
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Play again") },
+                    onClick = {
+                        menuOpen = false
+                        onReplay()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PieceTray(
+    visible: Boolean,
+    session: RevealSession,
+    bitmaps: RevealBitmaps,
+    drag: DragState,
+    geo: PlayGeometry,
+    onHint: () -> Unit,
+    onTap: (RevealPiece) -> Unit,
+    onDragStart: (RevealPiece, Offset, Offset, Size, Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (visible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Remaining pieces",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnBackdrop.copy(alpha = 0.72f),
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onHint) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_hint),
+                        contentDescription = "Hint",
+                        tint = OnBackdrop,
+                    )
+                }
+            }
+            WaitingRow(
+                session = session,
+                bitmaps = bitmaps,
+                drag = drag,
+                geo = geo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StripIconHeight),
+                onTap = onTap,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
+                onDragCancel = onDragCancel,
+            )
+        } else {
+            Spacer(Modifier.height(48.dp + StripIconHeight))
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun ViewportTrack(
+    scroll: ScrollState,
+    imageWidthPx: Float,
+    viewWidthPx: Float,
+    modifier: Modifier = Modifier,
+) {
+    if (imageWidthPx <= 1f) return
+    val span = (viewWidthPx / imageWidthPx).coerceIn(0.08f, 1f)
+    val start = (scroll.value / imageWidthPx).coerceIn(0f, 1f - span)
+    Box(
+        modifier
+            .width(148.dp)
+            .height(3.dp)
+            .semantics { contentDescription = "Visible portion of the photograph" }
+            .clip(RoundedCornerShape(50))
+            .background(OnBackdrop.copy(alpha = 0.28f)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(span)
+                .offset(x = 148.dp * start)
+                .background(Sunlight),
+        )
+    }
 }
 
 @Composable
