@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
 import com.trailpieces.journey.Catalog
 import com.trailpieces.journey.CatalogIndex
@@ -299,6 +300,10 @@ private fun JourneyReady(
             } else {
                 Box(modifier.fillMaxSize()) {
                     key(photo.id) {
+                        val trailTitle = (
+                            place.trailId?.let { index.trail(it) }
+                                ?: index.trailsForPhoto(photo.id).firstOrNull()
+                            )?.title.orEmpty()
                         RevealScreen(
                             onBack = {
                                 session.offer = null
@@ -307,6 +312,7 @@ private fun JourneyReady(
                             },
                             initialSceneId = photo.revealId,
                             startCompleted = photo.id in session.progress.completedPhotoIds,
+                            ending = RevealEnding(photo.title, trailTitle),
                             readingBand = true,
                             onCompleted = { session.onPhotoCompleted(catalog, graph, saveScope) },
                             onPresentationSettled = { session.panelReady = true },

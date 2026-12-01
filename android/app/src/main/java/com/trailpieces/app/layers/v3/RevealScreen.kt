@@ -5,10 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -19,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -119,9 +120,6 @@ private val PieceCenter = Offset(0.5f, 0.5f)
 private const val ReturnMs = 260
 internal const val SettleSlide = 0.3f
 private const val SettleMs = 520
-private const val AliveMs = 1100
-private const val SheenMs = 1500
-private const val LensMs = 1800
 private const val ShrinkMs = 1000
 private val LensEasing = CubicBezierEasing(0.45f, 0.05f, 0.2f, 1f)
 private val MinBand = 168.dp
@@ -132,6 +130,8 @@ fun RevealScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     feedback: RevealFeedback = rememberPieceReward(),
+    ambience: SceneAmbience = QuietSceneAmbience,
+    ending: RevealEnding? = null,
     initialSceneId: String? = null,
     onCompleted: () -> Unit = {},
     onPresentationSettled: () -> Unit = {},
@@ -166,6 +166,8 @@ fun RevealScreen(
                     scene = selected,
                     onBack = { leave() },
                     feedback = feedback,
+                    ambience = ambience,
+                    ending = ending,
                     onCompleted = onCompleted,
                     onPresentationSettled = onPresentationSettled,
                     onReplayStarted = onReplayStarted,
@@ -294,11 +296,17 @@ private class Viewer {
 private class Finale(
     aliveStart: Float = 0f,
     sheenStart: Float = 0f,
+    chromeStart: Float = 1f,
+    cardStart: Float = 0f,
 ) {
     val alive = Animatable(aliveStart)
     val flash = Animatable(0f)
     val sheen = Animatable(sheenStart)
     val pulse = Animatable(1f)
+    /** 1 while the tray and progress are up, 0 when they have left. */
+    val chrome = Animatable(chromeStart)
+    /** 0 while the photograph stands alone, 1 when its name is in. */
+    val card = Animatable(cardStart)
 }
 
 @Composable
@@ -306,6 +314,8 @@ private fun RevealPlayfield(
     scene: RevealScene,
     onBack: () -> Unit,
     feedback: RevealFeedback,
+    ambience: SceneAmbience,
+    ending: RevealEnding?,
     onCompleted: () -> Unit,
     onPresentationSettled: () -> Unit,
     onReplayStarted: () -> Unit,
@@ -334,6 +344,10 @@ private fun RevealPlayfield(
         return
     }
 
+    DisposableEffect(ambience) {
+        ambience.ensurePlaying()
+        onDispose { ambience.endVisit() }
+    }
     var showFinished by remember { mutableStateOf(startCompleted) }
     var celebrateRound by remember { mutableStateOf(celebrate) }
     var epoch by remember { mutableStateOf(0) }
@@ -342,6 +356,8 @@ private fun RevealPlayfield(
             scene = scene,
             bitmaps = loaded,
             feedback = feedback,
+            ambience = ambience,
+            ending = ending,
             onBack = onBack,
             onReplay = {
                 showFinished = false
@@ -365,6 +381,8 @@ private fun RevealRound(
     scene: RevealScene,
     bitmaps: RevealBitmaps,
     feedback: RevealFeedback,
+    ambience: SceneAmbience,
+    ending: RevealEnding?,
     onBack: () -> Unit,
     onReplay: () -> Unit,
     onCompleted: () -> Unit,
@@ -386,10 +404,17 @@ private fun RevealRound(
             onDispose { feedback.dismiss() }
         }
     }
+    val settledAlready = startCompleted && !celebrate
+    val finale = remember {
+        Finale(
+            aliveStart = if (settledAlready) 1f else 0f,
+            sheenStart = if (settledAlready) 1f else 0f,
+            chromeStart = if (settledAlready) 0f else 1f,
+            cardStart = if (settledAlready && ending != null) 1f else 0f,
+        )
+    }
     val drag = remember { DragState() }
     val geo = remember { PlayGeometry() }
-    val settledAlready = startCompleted && !celebrate
-    val finale = remember { Finale(if (settledAlready) 1f else 0f, if (settledAlready) 1f else 0f) }
     val viewer = remember { Viewer() }
     val lens = remember { Animatable(if (settledAlready && scene.isLandscape) 1f else 0f) }
     val shrink = remember { Animatable(if (settledAlready) 1f else 0f) }
@@ -482,41 +507,65 @@ private fun RevealRound(
         onSettledRef[0].invoke()
     }
 
+    var finaleJob by remember { mutableStateOf<Job?>(null) }
+
+    suspend fun pullCamera(durationMs: Int = CinematicTiming.PullMs) {
+        val viewW = geo.viewW
+        val viewH = geo.viewH
+        if (viewW <= 0f || viewH <= 0f || !scene.isLandscape) return
+        val play = PhotoFit.of(scene, viewW, viewH)
+        if (!play.pans(viewW)) return
+        if (lensStartScroll == 0f) lensStartScroll = scroll.value.toFloat()
+        lens.animateTo(1f, tween(durationMs, easing = LensEasing))
+    }
+
+    suspend fun openEnding(durationMs: Int = CinematicTiming.CardMs) {
+        if (ending != null) {
+            finale.card.animateTo(1f, tween(durationMs, easing = FastOutSlowInEasing))
+            return
+        }
+        if (!readingBand) return
+        val viewW = geo.viewW
+        val viewH = geo.viewH
+        if (viewW <= 0f || viewH <= 0f) return
+        val contain = PhotoFit.contained(scene, viewW, viewH)
+        val plan = settledBand(
+            containHeightPx = contain.heightPx,
+            viewportHeightPx = viewH,
+            minBandPx = with(density) { MinBand.toPx() },
+            maxBandPx = with(density) { MaxBand.toPx() },
+        )
+        if (plan.mode == BandMode.Shrink) {
+            shrink.animateTo(1f, tween(durationMs.coerceAtMost(ShrinkMs), easing = FastOutSlowInEasing))
+        }
+    }
+
+    // The sound bed belongs to the visit. This sequence never starts or stops it.
     fun playFinale() {
-        scope.launch {
-            delay(SettleMs.toLong())
-            launch {
-                finale.flash.animateTo(0.32f, tween(140, easing = LinearEasing))
-                finale.flash.animateTo(0f, tween(700, easing = FastOutSlowInEasing))
-            }
-            launch {
-                finale.pulse.animateTo(1.025f, tween(220, easing = FastOutSlowInEasing))
-                finale.pulse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
-            }
-            launch { finale.alive.animateTo(1f, tween(AliveMs, easing = FastOutSlowInEasing)) }
-            delay(380)
-            finale.sheen.animateTo(1f, tween(SheenMs, easing = FastOutSlowInEasing))
-            val viewW = geo.viewW
-            val viewH = geo.viewH
-            if (viewW > 0f && viewH > 0f && scene.isLandscape) {
-                val play = PhotoFit.of(scene, viewW, viewH)
-                if (play.pans(viewW)) {
-                    lensStartScroll = scroll.value.toFloat()
-                    lens.animateTo(1f, tween(LensMs, easing = LensEasing))
-                }
-            }
-            if (viewW > 0f && viewH > 0f) {
-                val contain = PhotoFit.contained(scene, viewW, viewH)
-                val plan = settledBand(
-                    containHeightPx = contain.heightPx,
-                    viewportHeightPx = viewH,
-                    minBandPx = with(density) { MinBand.toPx() },
-                    maxBandPx = with(density) { MaxBand.toPx() },
-                )
-                if (readingBand && plan.mode == BandMode.Shrink) {
-                    shrink.animateTo(1f, tween(ShrinkMs, easing = FastOutSlowInEasing))
-                }
-            }
+        finaleJob?.cancel()
+        finaleJob = scope.launch {
+            launch { finale.chrome.animateTo(0f, tween(CinematicTiming.ChromeMs, easing = FastOutSlowInEasing)) }
+            launch { finale.alive.animateTo(1f, tween(CinematicTiming.ChromeMs, easing = FastOutSlowInEasing)) }
+            launch { finale.sheen.animateTo(1f, tween(CinematicTiming.SheenMs, easing = FastOutSlowInEasing)) }
+            delay(CinematicTiming.ChromeMs.toLong())
+            pullCamera()
+            delay(CinematicTiming.AloneMs.toLong())
+            openEnding()
+            notifySettled()
+        }
+    }
+
+    fun finishQuickly() {
+        if (!session.isComplete) return
+        if (finale.card.value >= 0.98f && finale.chrome.value <= 0.02f) return
+        finaleJob?.cancel()
+        finaleJob = scope.launch {
+            settle?.progress?.snapTo(1f)
+            launch { finale.chrome.animateTo(0f, tween(CinematicTiming.SkipMs)) }
+            finale.alive.snapTo(1f)
+            finale.sheen.snapTo(1f)
+            pullCamera(CinematicTiming.SkipMs)
+            openEnding(CinematicTiming.SkipMs)
             notifySettled()
         }
     }
@@ -626,10 +675,13 @@ private fun RevealRound(
             PlayTopBar(
                 placed = session.placedCount,
                 total = session.pieces.size,
+                barAlpha = maxOf(finale.chrome.value, finale.card.value),
+                progressAlpha = finale.chrome.value * (1f - finale.card.value),
                 onBack = onBack,
                 onReplay = onReplay,
             )
 
+            val skipEnding = complete && !settled
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -672,6 +724,33 @@ private fun RevealRound(
                 val pans = shown.pans(viewW) && !pinchOn
                 val pinchMax = maxPinch(play, contain)
 
+                @Composable
+                fun FramedPhoto(modifier: Modifier = Modifier) {
+                    Canvas(
+                        modifier
+                            .requiredSize(imageW, imageH)
+                            .graphicsLayer {
+                                scaleX = viewer.scale
+                                scaleY = viewer.scale
+                                translationX = viewer.pan.x
+                                translationY = viewer.pan.y
+                                transformOrigin = TransformOrigin.Center
+                            }
+                            .onGloballyPositioned { geo.imageTopLeftInRoot = it.positionInRoot() },
+                    ) {
+                        drawPhoto(
+                            scene = scene,
+                            bitmaps = bitmaps,
+                            placedIds = session.placedIds,
+                            settle = settle,
+                            feedback = feedback,
+                            finale = finale,
+                            hintPieceId = hintPieceId,
+                            hintAlpha = if (hintPieceId != null) hintAlpha.value else 0f,
+                        )
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -708,51 +787,62 @@ private fun RevealRound(
                             }
                             .then(
                                 if (pans) {
-                                    Modifier.horizontalScroll(scroll, enabled = drag.pieceId == null)
+                                    Modifier.horizontalScroll(scroll, enabled = drag.pieceId == null && !complete)
                                 } else {
                                     Modifier
                                 },
                             ),
                         contentAlignment = if (pans) Alignment.CenterStart else Alignment.Center,
                     ) {
-                        Canvas(
-                            modifier = Modifier
-                                .size(imageW, imageH)
-                                .graphicsLayer {
-                                    scaleX = viewer.scale
-                                    scaleY = viewer.scale
-                                    translationX = viewer.pan.x
-                                    translationY = viewer.pan.y
-                                    transformOrigin = TransformOrigin.Center
+                        val cardEnding = ending
+                        val cardT = finale.card.value
+                        if (!pans && complete && cardEnding != null) {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        val trayPx = TrayBlock.toPx()
+                                        val leftoverNow = (photoH - shown.heightPx).coerceAtLeast(0f)
+                                        val leftoverAtRest = (leftoverNow - trayPx * cardT).coerceAtLeast(0f)
+                                        translationY = leftoverAtRest / 2f * (1f - cardT)
+                                    }
+                                    .verticalScroll(bandScroll, enabled = cardT > 0.9f),
+                            ) {
+                                FramedPhoto(
+                                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                                )
+                                if (cardT > 0f) {
+                                    DiscoveryCopy(cardEnding, cardT)
                                 }
-                                .onGloballyPositioned { geo.imageTopLeftInRoot = it.positionInRoot() },
-                        ) {
-                            drawPhoto(
-                                scene = scene,
-                                bitmaps = bitmaps,
-                                placedIds = session.placedIds,
-                                settle = settle,
-                                feedback = feedback,
-                                finale = finale,
-                                hintPieceId = hintPieceId,
-                                hintAlpha = if (hintPieceId != null) hintAlpha.value else 0f,
-                                visibleLeft = if (pans) scroll.value.toFloat() else 0f,
-                                visibleWidth = if (pans) viewW else size.width,
+                            }
+                        } else {
+                            FramedPhoto(
+                                Modifier.align(if (pans) Alignment.CenterStart else Alignment.Center),
                             )
                         }
                     }
                 }
-                if (pans && !settled) {
+                if (skipEnding) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .pointerInput(Unit) {
+                                detectTapGestures { finishQuickly() }
+                            },
+                    )
+                }
+                if (pans && finale.chrome.value > 0.05f) {
                     ViewportTrack(
                         scroll = scroll,
                         imageWidthPx = shown.widthPx,
                         viewWidthPx = viewW,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .offset(y = (-18).dp),
+                            .offset(y = (-18).dp)
+                            .graphicsLayer { alpha = finale.chrome.value },
                     )
                 }
-                if (settled && plan.bandPx > 1f) {
+                if (settled && ending == null && plan.bandPx > 1f) {
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -774,8 +864,11 @@ private fun RevealRound(
                     )
                 }
             }
+            val trayOpen = (1f - finale.card.value).coerceIn(0f, 1f)
+            if (trayOpen > 0.02f) {
             PieceTray(
-                visible = !complete,
+                alpha = finale.chrome.value,
+                heightScale = trayOpen,
                 session = session,
                 bitmaps = bitmaps,
                 drag = drag,
@@ -794,6 +887,7 @@ private fun RevealRound(
                 onDragEnd = { if (!drag.returning) release() },
                 onDragCancel = { cancelDrag() },
             )
+            }
         }
 
         Canvas(
@@ -834,8 +928,6 @@ private fun DrawScope.drawPhoto(
     finale: Finale,
     hintPieceId: Int?,
     hintAlpha: Float,
-    visibleLeft: Float,
-    visibleWidth: Float,
 ) {
     val scale = size.width / scene.width
     drawImage(bitmaps.plate, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
@@ -879,28 +971,7 @@ private fun DrawScope.drawPhoto(
         )
     }
 
-    val sheen = finale.sheen.value
-    if (sheen > 0f && sheen < 1f) {
-        val left = visibleLeft.coerceIn(0f, size.width)
-        val right = (visibleLeft + visibleWidth).coerceIn(0f, size.width)
-        val band = (right - left) * 0.35f
-        val travel = (right - left) + band * 2f + size.height * 0.5f
-        val center = left - band - size.height * 0.25f + travel * sheen
-        drawRect(
-            brush = Brush.linearGradient(
-                0f to Color.Transparent,
-                0.38f to Color.White.copy(alpha = 0f),
-                0.5f to Color.White.copy(alpha = 0.55f),
-                0.62f to Color.White.copy(alpha = 0f),
-                1f to Color.Transparent,
-                start = Offset(center - band, 0f),
-                end = Offset(center + band, size.height * 0.55f),
-            ),
-            topLeft = Offset(left, 0f),
-            size = Size(right - left, size.height),
-            blendMode = BlendMode.Plus,
-        )
-    }
+    drawCinematicSheen(finale.sheen.value)
 
     val flash = finale.flash.value
     if (flash > 0f) {
@@ -956,12 +1027,15 @@ private fun DrawScope.drawLift(lift: ImageBitmap, pieceTopLeftScene: Offset, pad
 private fun PlayTopBar(
     placed: Int,
     total: Int,
+    barAlpha: Float,
+    progressAlpha: Float,
     onBack: () -> Unit,
     onReplay: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
+            .graphicsLayer { alpha = barAlpha }
             .fillMaxWidth()
             .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -972,7 +1046,7 @@ private fun PlayTopBar(
         Text(
             text = "$placed / $total pieces",
             style = MaterialTheme.typography.bodyMedium,
-            color = OnBackdrop,
+            color = OnBackdrop.copy(alpha = progressAlpha.coerceIn(0f, 1f)),
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
@@ -996,9 +1070,12 @@ private fun PlayTopBar(
     }
 }
 
+private val TrayBlock = 48.dp + StripIconHeight + 8.dp
+
 @Composable
 private fun PieceTray(
-    visible: Boolean,
+    alpha: Float,
+    heightScale: Float,
     session: RevealSession,
     bitmaps: RevealBitmaps,
     drag: DragState,
@@ -1010,8 +1087,14 @@ private fun PieceTray(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        if (visible) {
+    Column(
+        Modifier
+            .graphicsLayer { this.alpha = alpha.coerceIn(0f, 1f) }
+            .height(TrayBlock * heightScale.coerceIn(0f, 1f))
+            .clipToBounds()
+            .fillMaxWidth(),
+    ) {
+        if (heightScale > 0.4f) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1050,6 +1133,61 @@ private fun PieceTray(
             Spacer(Modifier.height(48.dp + StripIconHeight))
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun DiscoveryCopy(ending: RevealEnding, alpha: Float) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha.coerceIn(0f, 1f)
+                translationY = (1f - alpha).coerceIn(0f, 1f) * 14.dp.toPx()
+            }
+            .padding(horizontal = 28.dp)
+            .padding(top = 20.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "✦    A NEW DISCOVERY    ✦",
+            style = MaterialTheme.typography.labelSmall,
+            color = Sunlight,
+            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing,
+        )
+        Text(
+            text = ending.title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = OnBackdrop,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        if (ending.location.isNotBlank()) {
+            Text(
+                text = ending.location,
+                style = MaterialTheme.typography.bodyLarge,
+                color = OnBackdrop.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = OnBackdrop.copy(alpha = 0.72f),
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "Added to your journal",
+                style = MaterialTheme.typography.bodyMedium,
+                color = OnBackdrop.copy(alpha = 0.72f),
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
     }
 }
 

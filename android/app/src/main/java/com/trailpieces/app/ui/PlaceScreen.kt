@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
 import com.trailpieces.journey.JourneyGraph
 import com.trailpieces.journey.PackageEdition
@@ -127,6 +128,15 @@ internal fun PlaceScreen(
                     onBack = { playingPhotoId = null },
                     initialSceneId = playing.revealId,
                     startCompleted = playingAlreadyDone,
+                    ending = detail?.let { place ->
+                        RevealEnding(
+                            title = playing.title,
+                            location = listOf(place.title, place.eyebrow)
+                                .filter { it.isNotBlank() }
+                                .distinct()
+                                .joinToString(" · "),
+                        )
+                    },
                     onCompleted = {
                         val photoId = playing.photoId
                         saveScope.launch(start = CoroutineStart.UNDISPATCHED) {
