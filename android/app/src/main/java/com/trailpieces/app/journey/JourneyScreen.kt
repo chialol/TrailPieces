@@ -44,12 +44,14 @@ import coil.request.ImageRequest
 import com.trailpieces.app.layers.v3.FieldGuide
 import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
+import com.trailpieces.app.layers.v3.lensProfile
 import com.trailpieces.journey.Catalog
 import com.trailpieces.journey.CatalogIndex
 import com.trailpieces.journey.ContinueOffer
 import com.trailpieces.journey.JourneyGraph
 import com.trailpieces.journey.JourneyNav
 import com.trailpieces.journey.JourneyPlace
+import com.trailpieces.journey.PackageEdition
 import com.trailpieces.journey.PackagePhase
 import com.trailpieces.journey.PackageStatus
 import com.trailpieces.journey.Photo
@@ -158,9 +160,11 @@ private fun JourneyReady(
     val index = remember(catalog) { CatalogIndex(catalog) }
     val session = remember { WalkSession(initialProgress) }
     var packages by remember { mutableStateOf<List<PackageStatus>>(emptyList()) }
+    var editions by remember { mutableStateOf<List<PackageEdition>>(emptyList()) }
     LaunchedEffect(graph.remote) {
         graph.remote?.generation?.collect {
             packages = graph.remote?.statuses().orEmpty()
+            editions = graph.remote?.downloadedEditions().orEmpty()
         }
     }
 
@@ -310,6 +314,7 @@ private fun JourneyReady(
                             val order = if (at < 0) ids else ids.drop(at + 1) + ids.take(at.coerceAtLeast(0))
                             order.firstOrNull { it !in counted }?.let { index.photo(it) }
                         }
+                        val person = graph.remote?.photographer(photo.photographerId)
                         RevealScreen(
                             onBack = {
                                 session.offer = null
@@ -319,6 +324,9 @@ private fun JourneyReady(
                             initialSceneId = photo.revealId,
                             startCompleted = photo.id in session.progress.completedPhotoIds,
                             ending = RevealEnding(photo.title, trailTitle),
+                            lens = person?.let {
+                                lensProfile(it, editions) { id -> graph.remote?.coverFile(id) }
+                            },
                             guide = FieldGuide(
                                 title = photo.title,
                                 location = trailTitle,

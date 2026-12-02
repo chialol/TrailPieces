@@ -9,7 +9,7 @@ from pathlib import Path
 from trailpublish import CATALOG_CACHE_CONTROL, IMMUTABLE_CACHE_CONTROL, SCHEMA_VERSION
 from trailpublish.config import PublishConfig
 from trailpublish.errors import ConflictError, PreconditionFailed, PublishError
-from trailpublish.images import render_webp, write_cover
+from trailpublish.images import render_webp_cached, write_cover_cached
 from trailpublish.model import (
     content_key,
     dump_json,
@@ -111,6 +111,10 @@ def publish_package(
     folder = folder.resolve()
     log = log or (lambda _message: None)
     log("started")
+    problems = approval_problems(folder)
+    if problems:
+        raise PublishError("\n".join(problems))
+    log("approval matches")
     built = _build_local(folder, log=log)
     scene_files = sum(len(asset["scene"]["_files"]) for asset in built["assets"] if asset.get("scene"))
     log(f"local package ready, {len(built['assets'])} photos, {scene_files} scene files")
@@ -129,9 +133,6 @@ def publish_package(
     errors = [issue.message for issue in issues if issue.level == "error"]
     if errors:
         raise PublishError("Validation failed:\n" + "\n".join(f"- {item}" for item in errors))
-    problems = approval_problems(folder)
-    if problems:
-        raise PublishError("\n".join(problems))
     log("validated")
     for photo_id, digest in built["shas"].items():
         published = others["photos"].get(photo_id)
@@ -445,8 +446,9 @@ def _build_local(folder: Path, log=None) -> dict:
         source = folder / photo["sourceFile"]
         rendered_path = folder / "build" / "images" / f"{photo['id']}.webp"
         started = time.perf_counter()
-        rendered = render_webp(source, rendered_path)
+        rendered, image_cached = render_webp_cached(source, rendered_path)
         image_s = time.perf_counter() - started
+        image_note = f"cached {image_s:.1f}s" if image_cached else f"{image_s:.1f}s"
         data = rendered_path.read_bytes()
         short = rendered.sha256[:16]
         asset = {
@@ -469,19 +471,17 @@ def _build_local(folder: Path, log=None) -> dict:
         shas[photo["id"]] = rendered.sha256
         log(
             f"photo {index}/{len(photos)} {photo['id']}: "
-            f"image {image_s:.1f}s, scene {scene_files} files {scene_s:.1f}s, "
+            f"image {image_note}, scene {scene_files} files {scene_s:.1f}s, "
             f"{rendered.byte_count + scene_bytes} bytes"
         )
     cover_id = package["coverPhotoId"]
-    cover_source = next(item["_bytes"] for item in assets if item["photoId"] == cover_id)
     cover_file = folder / "build" / "cover.webp"
-    cover_file.parent.mkdir(parents=True, exist_ok=True)
-    cover_file.write_bytes(cover_source)
-    # write_cover reads an image; give it the rendered puzzle image.
     puzzle = folder / "build" / "images" / f"{cover_id}.webp"
     started = time.perf_counter()
-    cover_bytes = write_cover(puzzle, cover_file)
-    log(f"cover {len(cover_bytes)} bytes, {time.perf_counter() - started:.1f}s")
+    cover_bytes, cover_cached = write_cover_cached(puzzle, cover_file)
+    cover_s = time.perf_counter() - started
+    cover_note = f"cached {cover_s:.1f}s" if cover_cached else f"{cover_s:.1f}s"
+    log(f"cover {len(cover_bytes)} bytes, {cover_note}")
     return {
         "package": package,
         "metadata": metadata,
@@ -726,6 +726,7 @@ def _photo_text(photo: dict) -> tuple:
         photo.get("revealId"),
         photo.get("blurb"),
         photo.get("story", ""),
+        photo.get("photographerId") or "photographer-001",
     )
 
 

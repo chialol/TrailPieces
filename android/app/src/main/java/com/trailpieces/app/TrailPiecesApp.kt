@@ -56,6 +56,7 @@ fun TrailPiecesApp() {
     LaunchedEffect(graph, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             graph.remote?.refresh()
+            graph.remote?.refreshPhotographers()
         }
     }
     var destination by rememberSaveable(stateSaver = DestinationSaver) {

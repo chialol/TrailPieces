@@ -126,6 +126,9 @@ def load_photos() -> list[dict]:
         if not isinstance(blurb, str):
             raise CatalogError(f"{photo_id} blurb must be a string")
         story = optional_string(meta, "story", photo_id)
+        photographer = meta.get("photographerId") or "photographer-001"
+        if not isinstance(photographer, str) or not photographer.strip():
+            raise CatalogError(f"{photo_id} photographerId must be an id")
         photos.append(
             {
                 "id": photo_id,
@@ -135,6 +138,7 @@ def load_photos() -> list[dict]:
                 "revealId": reveal_id.strip(),
                 "blurb": blurb,
                 "story": story,
+                "photographerId": photographer.strip(),
             }
         )
     if not photos:

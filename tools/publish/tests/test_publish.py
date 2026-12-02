@@ -364,11 +364,29 @@ def test_stale_approval_blocks_publish(tmp_path: Path):
     metadata = json.loads((tmp_path / "metadata.json").read_text(encoding="utf-8"))
     metadata["photos"][0]["blurb"] = "Edited after approval."
     (tmp_path / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    rendered = tmp_path / "build" / "images" / "one.webp"
+    assert rendered.is_file()
+    rendered_at = rendered.stat().st_mtime_ns
     try:
         publish_package(tmp_path, MemoryStore(), CONFIG, confirmed=True)
         raise AssertionError("stale approval should block publish")
     except PublishError as error:
         assert "stale" in str(error).lower()
+    assert rendered.stat().st_mtime_ns == rendered_at
+
+
+def test_a_second_publish_reuses_rendered_images(tmp_path: Path):
+    _write_photo(tmp_path / "photos", "one.jpg")
+    prepare(tmp_path, _options())
+    _fill(tmp_path)
+    approve(tmp_path)
+    publish_package(tmp_path, MemoryStore(), CONFIG, dry_run=True)
+    webp = tmp_path / "build" / "images" / "one.webp"
+    written = webp.stat().st_mtime_ns
+    messages = []
+    publish_package(tmp_path, MemoryStore(), CONFIG, dry_run=True, log=messages.append)
+    assert webp.stat().st_mtime_ns == written
+    assert any("image cached" in message for message in messages)
 
 
 def test_unlock_cycle_is_rejected(tmp_path: Path):

@@ -1,6 +1,8 @@
 package com.trailpieces.app.journey
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.trailpieces.journey.Catalog
 import com.trailpieces.journey.CatalogRepository
 import com.trailpieces.journey.PackageEdition
@@ -64,6 +66,12 @@ class RemoteCatalogRepository(
     }
 
     override fun coverFile(photoId: String): File? = library.coverFile(photoId)
+
+    override suspend fun refreshPhotographers() {
+        withContext(Dispatchers.IO) { runCatching { library.refreshPhotographers() } }
+    }
+
+    override fun photographer(id: String): com.trailpieces.journey.Photographer? = library.photographer(id)
 }
 
 fun remoteLibrary(context: Context): RemoteLibrary? {
@@ -73,7 +81,15 @@ fun remoteLibrary(context: Context): RemoteLibrary? {
         transport = HttpsTransport(),
         catalogUrl = url,
         appVersion = com.trailpieces.app.BuildConfig.VERSION_NAME,
+        imagesAllowed = { context.applicationContext.isOnWifi() },
     )
+}
+
+internal fun Context.isOnWifi(): Boolean {
+    val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = manager.activeNetwork ?: return false
+    val caps = manager.getNetworkCapabilities(network) ?: return false
+    return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
 }
 
 private fun readCatalogUrl(context: Context): String? {

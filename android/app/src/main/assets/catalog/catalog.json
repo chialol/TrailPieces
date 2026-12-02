@@ -55,6 +55,7 @@
   "photos": [
     {
       "id": "mossyrock",
+      "photographerId": "photographer-001",
       "title": "McKenzie River Forest",
       "sceneryId": "forest",
       "moodIds": [
@@ -66,6 +67,7 @@
     },
     {
       "id": "mountain",
+      "photographerId": "photographer-001",
       "title": "Meadow on the Obsidian Trail",
       "sceneryId": "meadow",
       "moodIds": [
@@ -78,6 +80,7 @@
     },
     {
       "id": "multnomah",
+      "photographerId": "photographer-001",
       "title": "Multnomah Falls",
       "sceneryId": "waterfall",
       "moodIds": [
@@ -89,6 +92,7 @@
     },
     {
       "id": "multnomahforest",
+      "photographerId": "photographer-001",
       "title": "Wahkeena in the Fog",
       "sceneryId": "forest",
       "moodIds": [
@@ -100,6 +104,7 @@
     },
     {
       "id": "obsidianpool",
+      "photographerId": "photographer-001",
       "title": "Pool Beneath the Cliffs",
       "sceneryId": "alpine",
       "moodIds": [
@@ -112,6 +117,7 @@
     },
     {
       "id": "sahalie",
+      "photographerId": "photographer-001",
       "title": "Sahalie Falls",
       "sceneryId": "waterfall",
       "moodIds": [
@@ -123,6 +129,7 @@
     },
     {
       "id": "silverfalls",
+      "photographerId": "photographer-001",
       "title": "Descent into Silver Creek Canyon",
       "sceneryId": "forest",
       "moodIds": [
@@ -134,6 +141,7 @@
     },
     {
       "id": "smithoverlook",
+      "photographerId": "photographer-001",
       "title": "Bend of the Crooked River",
       "sceneryId": "canyon",
       "moodIds": [
@@ -145,6 +153,7 @@
     },
     {
       "id": "smithrock2",
+      "photographerId": "photographer-001",
       "title": "The Spires of Smith Rock",
       "sceneryId": "canyon",
       "moodIds": [
@@ -157,6 +166,7 @@
     },
     {
       "id": "smithrock3",
+      "photographerId": "photographer-001",
       "title": "Snow Beyond the Spires",
       "sceneryId": "alpine",
       "moodIds": [
@@ -168,6 +178,7 @@
     },
     {
       "id": "tutorial",
+      "photographerId": "photographer-001",
       "title": "A Forest Returning",
       "sceneryId": "forest",
       "moodIds": [

@@ -22,6 +22,9 @@ data class Scenery(
     val story: String = "",
 )
 
+/** Used when a photograph does not name someone else. */
+const val DefaultPhotographerId = "photographer-001"
+
 data class Photo(
     val id: String,
     val title: String,
@@ -32,6 +35,8 @@ data class Photo(
     val blurb: String,
     /** About this place. Shown after the photo settles. */
     val story: String = "",
+    /** Profile in the photographer catalog. Defaults to [DefaultPhotographerId]. */
+    val photographerId: String = DefaultPhotographerId,
 )
 
 data class Trail(

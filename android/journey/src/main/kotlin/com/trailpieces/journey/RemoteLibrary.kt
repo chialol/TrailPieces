@@ -32,6 +32,8 @@ class RemoteLibrary(
     private val transport: RemoteTransport,
     private val catalogUrl: String,
     private val appVersion: String,
+    /** Photograph bytes are large. Catalog and metadata JSON stay available on any connection. */
+    private val imagesAllowed: () -> Boolean = { true },
 ) {
     private val lock = ReentrantLock()
     private val _generation = MutableStateFlow(0)
@@ -77,6 +79,40 @@ class RemoteLibrary(
         val fetched = fetchDiscovery()
         syncDownloads(progress)
         RefreshResult(fetched.updated, fetched.message)
+    }
+
+    /**
+     * The photographer catalog sits beside `catalog.json`. A failure leaves the last good copy.
+     */
+    fun refreshPhotographers(): RefreshResult = mutate {
+        val file = File(root, "photographers.json")
+        val etagFile = File(root, "photographers.etag")
+        val headers = mutableMapOf("Accept" to "application/json")
+        val current = etagFile.takeIf { it.isFile }?.readText()?.trim()?.ifBlank { null }
+        if (current != null) headers["If-None-Match"] = current
+        val response = try {
+            transport.get(RemotePaths.resolve(catalogUrl, "photographers.json"), headers)
+        } catch (error: Exception) {
+            return@mutate RefreshResult(false, "Photographer catalog refresh failed. Kept the last copy.")
+        }
+        if (response.code == 304) {
+            return@mutate RefreshResult(false, "Photographer catalog is unchanged.")
+        }
+        if (response.code !in 200..299) {
+            return@mutate RefreshResult(false, "Photographer catalog refresh failed (${response.code}). Kept the last copy.")
+        }
+        if (PhotographerRegistryParser.parse(response.body.decodeToString()) == null) {
+            return@mutate RefreshResult(false, "Kept the last photographer catalog.")
+        }
+        writeAtomic(file, response.body)
+        if (response.etag != null) writeAtomic(etagFile, response.etag.toByteArray())
+        RefreshResult(true, "Photographer catalog updated.")
+    }
+
+    fun photographer(id: String): Photographer? = lock.withLock {
+        val file = File(root, "photographers.json")
+        if (!file.isFile) return null
+        PhotographerRegistryParser.parse(file.readText())?.find(id)
     }
 
     fun reevaluate(progress: PlayerProgress): RefreshResult = mutate {
@@ -135,6 +171,10 @@ class RemoteLibrary(
             } finally {
                 downloading -= summary.id
             }
+        }
+        if (!imagesAllowed()) {
+            covers = coverIndex(playableDocuments(progress))
+            return
         }
         for (summary in summaries) {
             if (!isPlayable(summary, progress)) continue
@@ -276,6 +316,9 @@ class RemoteLibrary(
         }
         if (document != null && filesReady(document)) {
             return PackageStatus(summary.id, summary.title, PackagePhase.Downloaded, "On this device.")
+        }
+        if (document != null && !imagesAllowed()) {
+            return PackageStatus(summary.id, summary.title, PackagePhase.Available, "Waiting for Wi-Fi.")
         }
         if (!error.isNullOrBlank()) {
             return PackageStatus(summary.id, summary.title, PackagePhase.Failed, error)

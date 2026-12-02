@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "photographers": [
+    {
+      "id": "photographer-001",
+      "displayName": "Your Name",
+      "tagline": "Nature, landscapes and quiet discoveries.",
+      "bio": "I photograph landscapes, wildlife and places where nature slowly reclaims what people leave behind.",
+      "personalNote": "Photography gives me a reason to slow down, look a little closer, and notice things I might otherwise walk past. Through Trail Pieces, I hope to share some of those moments with you.",
+      "specialties": [
+        "Landscape",
+        "Nature",
+        "Wildlife"
+      ],
+      "avatar": null,
+      "coverPhoto": {
+        "packageId": "taiwan",
+        "photoId": "alishan"
+      },
+      "links": [],
+      "featuredPhotos": [
+        {
+          "packageId": "taiwan",
+          "photoId": "alishan"
+        },
+        {
+          "packageId": "taiwan",
+          "photoId": "mianyue"
+        }
+      ]
+    }
+  ]
+}

@@ -17,8 +17,8 @@ data class RevealEnding(
 
 /**
  * The field-guide page opened from the finished photograph.
- * [nextCover] is a Coil model, usually a file. Details and the photographer
- * are omitted until a photo actually has them.
+ * [nextCover] is a Coil model, usually a file. The photographer page is separate
+ * and opens only when that profile has been downloaded.
  */
 data class FieldGuide(
     val title: String,

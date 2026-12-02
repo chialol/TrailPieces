@@ -183,6 +183,7 @@ def output_shape(package_id: str) -> dict:
                 "revealId": "photo-id",
                 "blurb": "One concrete sentence about what is in the frame.",
                 "story": "",
+                "photographerId": "photographer-001",
                 "sourceFile": "photos/file.jpg",
             }
         ],
@@ -198,6 +199,13 @@ def output_shape(package_id: str) -> dict:
     }
 
 
+def _photographer_id(photo: dict) -> str:
+    value = photo.get("photographerId")
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return "photographer-001"
+
+
 def editorial_photo(photo: dict, *, include_source: bool) -> dict:
     item = {
         "id": photo["id"],
@@ -207,6 +215,7 @@ def editorial_photo(photo: dict, *, include_source: bool) -> dict:
         "revealId": photo.get("revealId") or photo["id"],
         "blurb": photo.get("blurb", ""),
         "story": photo.get("story", ""),
+        "photographerId": _photographer_id(photo),
     }
     if include_source:
         item["sourceFile"] = photo.get("sourceFile", "")

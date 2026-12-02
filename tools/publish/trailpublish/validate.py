@@ -310,6 +310,9 @@ def _photos(folder: Path, package: dict, metadata: dict, issues: list[Issue]) ->
         elif any(mood not in mood_ids for mood in moods):
             unknown = next(mood for mood in moods if mood not in mood_ids)
             issues.append(Issue("error", f"Photo {photo_id} uses unknown mood {unknown}."))
+        photographer = photo.get("photographerId")
+        if photographer not in (None, "") and not valid_id(str(photographer)):
+            issues.append(Issue("error", f"Photo {photo_id} photographerId is not a stable id."))
         reveal = photo.get("revealId") or photo_id
         if reveal != photo_id:
             issues.append(Issue("error", f"Photo {photo_id} revealId must stay {photo_id}."))

@@ -79,6 +79,7 @@ object CatalogParser {
                 throw CatalogFormatException("Photo $id uses unknown mood ${unknown.first()}")
             }
             val revealId = item.optString("revealId", "").ifBlank { id }
+            val photographerId = item.optString("photographerId", "").trim().ifBlank { DefaultPhotographerId }
             Photo(
                 id = id,
                 title = item.getString("title"),
@@ -87,6 +88,7 @@ object CatalogParser {
                 revealId = revealId,
                 blurb = item.optString("blurb", ""),
                 story = item.optString("story", ""),
+                photographerId = photographerId,
             )
         }
         requireUnique(photos.map { it.id }, "photo")

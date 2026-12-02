@@ -64,7 +64,7 @@
     }
   ],
   "approval": {
-    "metadataSha256": "cf74b7fc45e7874fc82e1e77801239fcfe8a86cda31cc418362969f89f2e1481",
+    "metadataSha256": "715aada63552046f538b8ee8eae4c8fe74d43086e93fac8c5365def94be4f240",
     "sources": {
       "photos/alishan.jpg": "4e805668b29d658e44544a6a8ac3457cfa89d8a17bd4cae475da750f2c8e84d2",
       "photos/alishan2.jpg": "198a2cc156009f4517fa50dab94e95efb4dbb6cf0206dc7dd23da5269a049424",
@@ -80,7 +80,7 @@
       "photos/mianyue6.jpg": "1e36be34b31b8fb46a7f92413bbb8187c3a3ba66d5417ab40132f5ab33973682",
       "photos/mianyue7.jpg": "4d433f6fed6844e78d49417954b3c743017adcf060ba56c2a5bfa61eec809bc5"
     },
-    "approvedAt": "2026-11-29T04:30:56+00:00"
+    "approvedAt": "2026-12-02T01:50:31+00:00"
   },
   "publishedRelease": "5"
 }

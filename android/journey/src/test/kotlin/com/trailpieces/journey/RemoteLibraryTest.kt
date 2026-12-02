@@ -234,6 +234,47 @@ class RemoteLibraryTest {
     }
 
     @Test
+    fun aBadPhotographerCatalogLeavesTheLastGoodCopy() {
+        val root = tempDir()
+        val transport = ScriptTransport()
+        val library = library(root, transport)
+        val url = "https://cdn.example/content/v1/photographers.json"
+        transport.bodies[url] = """
+            {"schemaVersion":1,"version":1,"photographers":[{
+              "id":"photographer-001","displayName":"Your Name","specialties":["Nature"]
+            }]}
+        """.trimIndent().encodeToByteArray()
+        val updated = library.refreshPhotographers()
+        assertTrue(updated.catalogUpdated)
+        assertEquals("Your Name", library.photographer("photographer-001")?.displayName)
+        transport.bodies[url] = "not json".encodeToByteArray()
+        val rejected = library.refreshPhotographers()
+        assertFalse(rejected.catalogUpdated)
+        assertEquals("Your Name", library.photographer("photographer-001")?.displayName)
+        transport.fail = true
+        assertFalse(library.refreshPhotographers().catalogUpdated)
+        assertEquals("Your Name", library.photographer(DefaultPhotographerId)?.displayName)
+    }
+
+    @Test
+    fun photographsWaitForWifiWhileTheCatalogStillDownloads() {
+        val root = tempDir()
+        val transport = readyTransport()
+        var wifi = false
+        val library = RemoteLibrary(root, transport, catalogUrl, "0.1.0", imagesAllowed = { wifi })
+        library.refresh(emptyProgress())
+        assertTrue(transport.urls.any { it.endsWith("metadata.json") })
+        assertTrue(transport.urls.none { it.contains(".webp") })
+        val waiting = library.statuses(emptyProgress()).single()
+        assertEquals(PackagePhase.Available, waiting.phase)
+        assertEquals("Waiting for Wi-Fi.", waiting.detail)
+        wifi = true
+        library.refresh(emptyProgress())
+        assertTrue(transport.urls.any { it.endsWith("cedar-grove.img.webp") })
+        assertEquals(PackagePhase.Downloaded, library.statuses(emptyProgress()).single().phase)
+    }
+
+    @Test
     fun unsafePathsAndOldAppVersionsAreRefused() {
         assertFalse(RemotePaths.isSafeRelative("../secret.webp"))
         assertFalse(RemotePaths.isSafeRelative("https://elsewhere/a.webp"))

@@ -23,6 +23,7 @@ Paths are relative to `content/v1/`. The app is configured with one URL, the cat
 ```
 content/v1/
   catalog.json
+  photographers.json
   packages/<package-id>/releases/<release>/
     metadata.json
     previews/cover.webp
@@ -36,7 +37,7 @@ Cache-Control:
 
 | Object | Header |
 | --- | --- |
-| `catalog.json` | `public, max-age=60, must-revalidate` |
+| `catalog.json`, `photographers.json` | `public, max-age=60, must-revalidate` |
 | release metadata, previews, hashed images | `public, max-age=31536000, immutable` |
 
 The distribution should use a cache policy with minimum TTL 0 so those headers are honored. The template uses the managed policy `UseOriginCacheControlHeaders`.
@@ -190,6 +191,17 @@ Unlocks:
 `access` is separate. This version publishes only `public`. Any other access value is kept in the catalog and is not granted, so a later entitlement policy can be added without treating it as public. An unknown unlock is not granted either. An unsupported catalog `schemaVersion` is refused and the previous catalog remains.
 
 `puzzlesCompleted` and `packageCompleted` do not hide the objects from the CDN. They only gate this install.
+
+## Photographer catalog
+
+One profile is shared by many photographs. The file is `assets/photographers.json`. A photograph names that profile with `photographerId`. When the field is omitted, publish and the app use `photographer-001`.
+
+```powershell
+.\make publish photographers --dry-run
+.\make publish photographers
+```
+
+This writes only `content/v1/photographers.json`, with the same cache header as the package catalog. Photo references are checked against the package metadata beside the file. The phone fetches this file with the catalog and keeps the last good copy. Photograph files wait for Wi-Fi.
 
 ## What is not uploaded
 

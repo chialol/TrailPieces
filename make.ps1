@@ -18,9 +18,11 @@ Usage:
   .\make publish validate <package>
   .\make publish approve <package>
   .\make publish publish <package> [--dry-run]
+  .\make publish photographers [--dry-run]
   .\make publish list
 
 <package> is a name under assets/, such as taiwan. Pass a path to use another folder.
+photographers uploads assets/photographers.json to content/v1/photographers.json.
 "@
 }
 

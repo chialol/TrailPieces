@@ -49,7 +49,10 @@ def test_live_registry_unions_bundled_catalog_and_taiwan():
         "mianyue-line",
     } <= set(registry.trails)
     memberships = registry.trails["mianyue-line"]["memberships"]
-    assert memberships == [{"packageId": "taiwan", "photoIds": ["mianyue"]}]
+    assert memberships == [{
+        "packageId": "taiwan",
+        "photoIds": ["mianyue", "mianyue2", "mianyue3", "mianyue4", "mianyue5", "mianyue6", "mianyue7"],
+    }]
     assert (repo_root() / "shared" / "catalog" / "moods.json").is_file()
 
 

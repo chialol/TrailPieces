@@ -57,6 +57,7 @@ import coil.request.ImageRequest
 import com.trailpieces.app.layers.v3.FieldGuide
 import com.trailpieces.app.layers.v3.RevealEnding
 import com.trailpieces.app.layers.v3.RevealScreen
+import com.trailpieces.app.layers.v3.lensProfile
 import com.trailpieces.journey.JourneyGraph
 import com.trailpieces.journey.PackageEdition
 import com.trailpieces.journey.PlaceDetail
@@ -133,11 +134,15 @@ internal fun PlaceScreen(
                 val location = place?.let {
                     listOf(it.title, it.eyebrow).filter { part -> part.isNotBlank() }.distinct().joinToString(" · ")
                 }.orEmpty()
+                val person = catalogPhoto?.let { graph.remote?.photographer(it.photographerId) }
                 RevealScreen(
                     onBack = { playingPhotoId = null },
                     initialSceneId = playing.revealId,
                     startCompleted = playingAlreadyDone,
                     ending = place?.let { RevealEnding(playing.title, location) },
+                    lens = person?.let {
+                        lensProfile(it, editions.orEmpty()) { id -> graph.remote?.coverFile(id) }
+                    },
                     guide = place?.let {
                         FieldGuide(
                             title = playing.title,

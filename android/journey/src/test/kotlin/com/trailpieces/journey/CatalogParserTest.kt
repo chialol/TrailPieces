@@ -3,6 +3,7 @@ package com.trailpieces.journey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CatalogParserTest {
@@ -54,6 +55,31 @@ class CatalogParserTest {
     fun revealIdDefaultsToPhotoId() {
         val catalog = sampleCatalog()
         assertEquals("mossyrock", catalog.photos.first { it.id == "mossyrock" }.revealId)
+    }
+
+    @Test
+    fun photographerIdDefaultsAndCanBeNamed() {
+        assertEquals(DefaultPhotographerId, sampleCatalog().photos.first().photographerId)
+        val named = CatalogParser.parse(
+            sampleJson().replace(
+                """"id": "mossyrock",""",
+                """"id": "mossyrock", "photographerId": "photographer-002",""",
+            ),
+        )
+        assertEquals("photographer-002", named.photos.first { it.id == "mossyrock" }.photographerId)
+        val registry = PhotographerRegistryParser.parse(
+            """
+            {"schemaVersion":1,"version":1,"photographers":[{
+              "id":"photographer-001",
+              "displayName":"Your Name",
+              "specialties":["Nature"],
+              "coverPhoto":{"packageId":"taiwan","photoId":"alishan"},
+              "featuredPhotos":[{"packageId":"taiwan","photoId":"mianyue"}]
+            }]}
+            """.trimIndent(),
+        )
+        assertEquals("alishan", registry?.find("photographer-001")?.cover?.photoId)
+        assertNull(PhotographerRegistryParser.parse("""{"schemaVersion":2,"photographers":[]}"""))
     }
 
     @Test

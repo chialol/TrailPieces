@@ -27,6 +27,8 @@ interface RemoteContent {
     suspend fun statuses(): List<PackageStatus>
     suspend fun downloadedEditions(): List<PackageEdition>
     fun coverFile(photoId: String): java.io.File?
+    suspend fun refreshPhotographers()
+    fun photographer(id: String): Photographer?
 }
 
 interface ProgressRepository {

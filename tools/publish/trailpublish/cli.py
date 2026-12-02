@@ -8,6 +8,7 @@ from pathlib import Path
 from trailpublish.config import load_config, resolve_config_path
 from trailpublish.errors import PublishError
 from trailpublish.model import parse_unlock_arg
+from trailpublish.photographers import publish_photographers
 from trailpublish.publishing import list_packages, publish_package, rollback_package
 from trailpublish.store import open_s3_store
 from trailpublish.validate import local_issues
@@ -55,6 +56,14 @@ def main(argv: list[str] | None = None) -> int:
     publish_cmd.add_argument("--share-bundled-id", action="store_true")
     publish_cmd.add_argument("--invalidate", action="store_true", help="Invalidate only the catalog path.")
 
+    people_cmd = sub.add_parser(
+        "photographers",
+        help="Upload the photographer catalog to content/v1/photographers.json.",
+    )
+    people_cmd.add_argument("path", nargs="?", default="assets/photographers.json")
+    people_cmd.add_argument("--dry-run", action="store_true")
+    people_cmd.add_argument("--yes", action="store_true")
+
     sub.add_parser("list", help="List packages in the remote catalog.")
 
     rollback_cmd = sub.add_parser("rollback", help="Point the catalog at an older package release.")
@@ -82,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
         store = open_s3_store(config)
         if args.command == "publish":
             return _publish(args, store, config)
+        if args.command == "photographers":
+            return _photographers(args, store, config)
         if args.command == "list":
             return _list(store, config)
         if args.command == "rollback":
@@ -219,6 +230,20 @@ def _publish(args, store, config) -> int:
         invalidate=args.invalidate or config.invalidate_catalog,
         log=_phase_log("publish"),
     )
+    print(final.text())
+    return 0
+
+
+def _photographers(args, store, config) -> int:
+    path = Path(args.path)
+    report = publish_photographers(path, store, config, dry_run=True)
+    print(report.text())
+    if args.dry_run or report.unchanged:
+        return 0
+    if not args.yes and not _confirm("Publish the photographer catalog?"):
+        print("Cancelled.")
+        return 1
+    final = publish_photographers(path, store, config, dry_run=False, confirmed=True)
     print(final.text())
     return 0
 

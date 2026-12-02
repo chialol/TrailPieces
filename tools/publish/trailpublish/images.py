@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -82,6 +83,59 @@ def _degrees(value, ref) -> float | None:
     if str(ref).upper() in {"S", "W"}:
         degrees = -degrees
     return degrees
+
+
+RENDER_KEY = f"fit {MAX_WIDTH}x{MAX_HEIGHT} q{WEBP_QUALITY} method6"
+COVER_KEY = "edge 960 q80 method6"
+
+
+def render_webp_cached(source: Path, dest: Path) -> tuple[RenderedImage, bool]:
+    """Reuse a rendered WebP when the source bytes and the fit settings are unchanged."""
+    source_sha = sha256_file(source)
+    stamp_path = dest.with_name(dest.name + ".stamp")
+    cached = _stamped(dest, stamp_path, source_sha, RENDER_KEY)
+    if cached is not None:
+        return cached, True
+    rendered = render_webp(source, dest)
+    _write_stamp(stamp_path, source_sha, RENDER_KEY)
+    return rendered, False
+
+
+def write_cover_cached(source_webp: Path, dest: Path) -> tuple[bytes, bool]:
+    source_sha = sha256_file(source_webp)
+    stamp_path = dest.with_name(dest.name + ".stamp")
+    if _stamp_matches(stamp_path, source_sha, COVER_KEY) and dest.is_file():
+        return dest.read_bytes(), True
+    data = write_cover(source_webp, dest)
+    _write_stamp(stamp_path, source_sha, COVER_KEY)
+    return data, False
+
+
+def _stamped(dest: Path, stamp_path: Path, source_sha: str, render: str) -> RenderedImage | None:
+    if not dest.is_file() or not _stamp_matches(stamp_path, source_sha, render):
+        return None
+    data = dest.read_bytes()
+    with Image.open(dest) as saved:
+        width, height = saved.size
+    return RenderedImage(sha256_bytes(data), width, height, len(data), True)
+
+
+def _stamp_matches(stamp_path: Path, source_sha: str, render: str) -> bool:
+    if not stamp_path.is_file():
+        return False
+    try:
+        stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    return isinstance(stamp, dict) and stamp.get("source") == source_sha and stamp.get("render") == render
+
+
+def _write_stamp(stamp_path: Path, source_sha: str, render: str) -> None:
+    stamp_path.parent.mkdir(parents=True, exist_ok=True)
+    stamp_path.write_text(
+        json.dumps({"source": source_sha, "render": render}, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def render_webp(source: Path, dest: Path) -> RenderedImage:

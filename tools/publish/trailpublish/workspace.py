@@ -9,7 +9,7 @@ from trailpublish.errors import PublishError
 from trailpublish.images import (
     capture_info,
     list_images,
-    render_webp,
+    render_webp_cached,
     write_contact_sheet,
     write_review_image,
 )
@@ -134,7 +134,7 @@ def prepare(folder: Path, options: PrepareOptions) -> PrepareReport:
 
     build_dir = folder / "build" / "images"
     for item in assignments:
-        render_webp(folder / item["file"], build_dir / f"{item['id']}.webp")
+        render_webp_cached(folder / item["file"], build_dir / f"{item['id']}.webp")
 
     review_ids = _review_ids(folder, assignments, metadata, options.review_all)
     _write_review(folder, package, metadata, assignments, review_ids, options.prior_registry)
@@ -217,6 +217,8 @@ def import_review(folder: Path, reviewed_path: Path) -> list[str]:
             raise PublishError(f"Reviewed photo {photo_id} is not in this package")
         previous = by_id.get(photo_id, {})
         merged = editorial_photo(photo, include_source=True)
+        if "photographerId" not in photo and previous.get("photographerId"):
+            merged["photographerId"] = previous["photographerId"]
         merged["sourceFile"] = known[photo_id]
         merged["revealId"] = photo_id
         if scope is not None and photo_id not in scope and previous:
@@ -384,6 +386,7 @@ def _stub(item: dict) -> dict:
         "revealId": item["id"],
         "blurb": "",
         "story": "",
+        "photographerId": "photographer-001",
         "sourceFile": item["file"],
     }
 
