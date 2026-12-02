@@ -147,6 +147,7 @@ fun RevealScreen(
     ambience: SceneAmbience = QuietSceneAmbience,
     ending: RevealEnding? = null,
     guide: FieldGuide? = null,
+    lens: LensProfile? = null,
     onContinue: () -> Unit = {},
     initialSceneId: String? = null,
     onCompleted: () -> Unit = {},
@@ -185,6 +186,7 @@ fun RevealScreen(
                     ambience = ambience,
                     ending = ending,
                     guide = guide,
+                    lens = lens,
                     onContinue = onContinue,
                     onCompleted = onCompleted,
                     onPresentationSettled = onPresentationSettled,
@@ -335,6 +337,7 @@ private fun RevealPlayfield(
     ambience: SceneAmbience,
     ending: RevealEnding?,
     guide: FieldGuide?,
+    lens: LensProfile?,
     onContinue: () -> Unit,
     onCompleted: () -> Unit,
     onPresentationSettled: () -> Unit,
@@ -379,6 +382,7 @@ private fun RevealPlayfield(
             ambience = ambience,
             ending = ending,
             guide = guide,
+            profile = lens,
             onContinue = onContinue,
             onBack = onBack,
             onReplay = {
@@ -407,6 +411,7 @@ private fun RevealRound(
     ambience: SceneAmbience,
     ending: RevealEnding?,
     guide: FieldGuide?,
+    profile: LensProfile?,
     onContinue: () -> Unit,
     onBack: () -> Unit,
     onReplay: () -> Unit,
@@ -430,8 +435,10 @@ private fun RevealRound(
         }
     }
     val settledAlready = startCompleted && !celebrate
-    var viewingPhoto by remember { mutableStateOf(false) }
+    val notes = remember(scene.id) { PhotographNotesSource.load(scene.id) }
+    var openedPhoto by remember { mutableStateOf<CloserOpen?>(null) }
     var storyOpen by remember { mutableStateOf(false) }
+    var lensOpen by remember { mutableStateOf(false) }
     val openPhotoTouch = remember { MutableInteractionSource() }
     val revealRest by animateFloatAsState(if (storyOpen) 0f else 1f, tween(420), label = "revealRest")
     val finale = remember {
@@ -689,7 +696,10 @@ private fun RevealRound(
     }
 
     val complete = session.isComplete
-    BackHandler(enabled = storyOpen && !viewingPhoto) { storyOpen = false }
+    LaunchedEffect(profile) {
+        if (profile == null) lensOpen = false
+    }
+    BackHandler(enabled = storyOpen && openedPhoto == null && !lensOpen) { storyOpen = false }
 
     SharedTransitionLayout(modifier.fillMaxSize()) {
     val transition = this
@@ -859,13 +869,13 @@ private fun RevealRound(
                                                         .clickable(
                                                             interactionSource = openPhotoTouch,
                                                             indication = null,
-                                                            onClick = { viewingPhoto = true },
+                                                            onClick = { openedPhoto = CloserOpen.Admire },
                                                         )
                                                 },
                                             )
                                             if (settled) {
                                                 ViewPhotoButton(
-                                                    onClick = { viewingPhoto = true },
+                                                    onClick = { openedPhoto = CloserOpen.Admire },
                                                     modifier = Modifier
                                                         .align(Alignment.BottomEnd)
                                                         .padding(12.dp),
@@ -880,7 +890,7 @@ private fun RevealRound(
                                                 Modifier.clickable(
                                                     interactionSource = openPhotoTouch,
                                                     indication = null,
-                                                    onClick = { viewingPhoto = true },
+                                                    onClick = { openedPhoto = CloserOpen.Admire },
                                                 )
                                             } else {
                                                 Modifier
@@ -888,7 +898,7 @@ private fun RevealRound(
                                         )
                                         if (settled) {
                                             ViewPhotoButton(
-                                                onClick = { viewingPhoto = true },
+                                                onClick = { openedPhoto = CloserOpen.Admire },
                                                 modifier = Modifier
                                                     .align(Alignment.BottomEnd)
                                                     .padding(12.dp),
@@ -908,6 +918,12 @@ private fun RevealRound(
                                             } else {
                                                 null
                                             },
+                                            onLookCloser = if (settled && notes.details.isNotEmpty()) {
+                                                { openedPhoto = CloserOpen.Browse }
+                                            } else {
+                                                null
+                                            },
+                                            detailCount = notes.details.size,
                                         )
                                     }
                                 }
@@ -1030,18 +1046,40 @@ private fun RevealRound(
                         onClose = { storyOpen = false },
                         onLeave = onBack,
                         onContinue = onContinue,
-                        onOpenPhoto = { viewingPhoto = true },
+                        onOpenPhoto = { openedPhoto = CloserOpen.Admire },
+                        details = notes.details,
+                        photographerName = profile?.name,
+                        onOpenPhotographer = { lensOpen = true },
+                        onOpenDetail = { openedPhoto = CloserOpen.Focus(it) },
                     )
                 }
             }
         }
-        if (viewingPhoto && shownEnding != null) {
+        if (lensOpen && profile != null) {
+            PhotographerPage(
+                profile = profile,
+                onClose = { lensOpen = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        val request = openedPhoto
+        if (request != null && shownEnding != null) {
             PhotographViewer(
                 image = bitmaps.alive,
                 title = shownEnding.title,
                 location = shownEnding.location,
-                onClose = { viewingPhoto = false },
+                onClose = { openedPhoto = null },
                 modifier = Modifier.fillMaxSize(),
+                details = notes.details,
+                closer = request,
+                onDiscoverStory = if (page != null) {
+                    {
+                        openedPhoto = null
+                        storyOpen = true
+                    }
+                } else {
+                    null
+                },
             )
         }
     }
@@ -1303,6 +1341,8 @@ private fun SharedTransitionScope.DiscoveryCopy(
     restAlpha: Float,
     storyOpen: Boolean,
     onDiscover: (() -> Unit)?,
+    onLookCloser: (() -> Unit)? = null,
+    detailCount: Int = 0,
 ) {
     Column(
         Modifier
@@ -1382,6 +1422,28 @@ private fun SharedTransitionScope.DiscoveryCopy(
                 color = OnBackdrop.copy(alpha = 0.72f),
                 modifier = Modifier.padding(start = 6.dp),
             )
+        }
+        if (onLookCloser != null && detailCount > 0) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp)
+                    .graphicsLayer { this.alpha = restAlpha }
+                    .clickable(onClick = onLookCloser),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Look closer",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = OnBackdrop,
+                )
+                Text(
+                    text = if (detailCount == 1) "1 detail to discover" else "$detailCount details to discover",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnBackdrop.copy(alpha = 0.72f),
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
         if (onDiscover != null) {
             Button(

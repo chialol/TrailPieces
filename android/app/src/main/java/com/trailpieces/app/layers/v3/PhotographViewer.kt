@@ -76,7 +76,21 @@ fun PhotographViewer(
     location: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    details: List<PhotoDetail> = emptyList(),
+    closer: CloserOpen = CloserOpen.Admire,
+    onDiscoverStory: (() -> Unit)? = null,
 ) {
+    if (details.isNotEmpty() && closer != CloserOpen.Admire) {
+        CloserViewer(
+            image = image,
+            details = details,
+            open = closer,
+            onClose = onClose,
+            onDiscoverStory = onDiscoverStory,
+            modifier = modifier,
+        )
+        return
+    }
     val context = LocalContext.current
     val hints = remember { TutorialStore(context) }
     var showHint by rememberSaveable { mutableStateOf(!hints.hasSeenViewerHint()) }

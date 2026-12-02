@@ -1,6 +1,7 @@
 package com.trailpieces.app.layers.v3
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import kotlin.math.roundToInt
 
@@ -59,6 +60,89 @@ internal fun photographZoomTo(
 internal fun photographStep(frame: PhotographFrame, factor: Float, view: Size, fitted: Size): PhotographFrame {
     val center = Offset(view.width / 2f, view.height / 2f)
     return photographZoomTo(frame, frame.scale * factor, center, view, fitted)
+}
+
+/**
+ * Frames a normalized anchor (0–1 across the photograph) in the area above a bottom panel.
+ * The same fraction stays on the same part of the picture at any screen size.
+ */
+internal fun photographFrameOnDetail(
+    anchorX: Float,
+    anchorY: Float,
+    zoom: Float,
+    view: Size,
+    fitted: Size,
+    panelFraction: Float,
+): PhotographFrame {
+    val scale = zoom.coerceIn(PhotographMinScale, PhotographMaxScale)
+    val fromCenter = Offset(
+        (anchorX.coerceIn(0f, 1f) - 0.5f) * fitted.width,
+        (anchorY.coerceIn(0f, 1f) - 0.5f) * fitted.height,
+    )
+    val viewCenter = Offset(view.width / 2f, view.height / 2f)
+    val visible = (1f - panelFraction).coerceIn(0.45f, 1f)
+    val target = Offset(view.width / 2f, view.height * visible / 2f)
+    val offset = target - viewCenter - fromCenter * scale
+    val window = Rect(0f, 0f, view.width, view.height * visible)
+    return photographClampToWindow(scale, offset, window, view, fitted)
+}
+
+/** Where a normalized anchor lands on screen for the current scale and pan. */
+internal fun photographAnchorViewPoint(
+    anchorX: Float,
+    anchorY: Float,
+    scale: Float,
+    pan: Offset,
+    view: Size,
+    fitted: Size,
+): Offset {
+    val fromCenter = Offset(
+        (anchorX.coerceIn(0f, 1f) - 0.5f) * fitted.width,
+        (anchorY.coerceIn(0f, 1f) - 0.5f) * fitted.height,
+    )
+    val viewCenter = Offset(view.width / 2f, view.height / 2f)
+    return viewCenter + fromCenter * scale + pan
+}
+
+/**
+ * Keeps the photograph covering [window]. A picture smaller than that window
+ * is centered in it, so a bottom panel does not hide the subject.
+ */
+internal fun photographClampToWindow(
+    scale: Float,
+    offset: Offset,
+    window: Rect,
+    view: Size,
+    fitted: Size,
+): PhotographFrame {
+    val next = scale.coerceIn(PhotographMinScale, PhotographMaxScale)
+    val contentW = fitted.width * next
+    val contentH = fitted.height * next
+    val viewCenter = Offset(view.width / 2f, view.height / 2f)
+    return PhotographFrame(
+        next,
+        Offset(
+            clampAxis(offset.x, contentW, viewCenter.x, window.left, window.right),
+            clampAxis(offset.y, contentH, viewCenter.y, window.top, window.bottom),
+        ),
+    )
+}
+
+private fun clampAxis(
+    offset: Float,
+    content: Float,
+    viewCenter: Float,
+    windowStart: Float,
+    windowEnd: Float,
+): Float {
+    val windowSize = (windowEnd - windowStart).coerceAtLeast(0f)
+    if (content <= windowSize + 0.5f) {
+        val desiredStart = windowStart + (windowSize - content) / 2f
+        return desiredStart - viewCenter + content / 2f
+    }
+    val min = windowEnd - viewCenter - content / 2f
+    val max = windowStart - viewCenter + content / 2f
+    return offset.coerceIn(min, max)
 }
 
 /** "1×" on the whole photograph, "2.4×" once it is in between. */

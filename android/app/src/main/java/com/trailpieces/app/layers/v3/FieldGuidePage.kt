@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -71,6 +72,10 @@ internal fun SharedTransitionScope.FieldGuidePage(
     onLeave: () -> Unit,
     onContinue: () -> Unit,
     onOpenPhoto: () -> Unit,
+    details: List<PhotoDetail> = emptyList(),
+    photographerName: String? = null,
+    onOpenPhotographer: () -> Unit = {},
+    onOpenDetail: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -151,6 +156,21 @@ internal fun SharedTransitionScope.FieldGuidePage(
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 }
+                if (details.isNotEmpty()) {
+                    LookCloserSection(
+                        image = image,
+                        details = details,
+                        onOpenDetail = onOpenDetail,
+                        modifier = Modifier.padding(top = 28.dp),
+                    )
+                }
+                if (!photographerName.isNullOrBlank()) {
+                    PhotographerEntry(
+                        name = photographerName,
+                        onClick = onOpenPhotographer,
+                        modifier = Modifier.padding(top = 28.dp),
+                    )
+                }
                 if (guide.total > 0 && guide.trailTitle.isNotBlank()) {
                     TrailProgress(
                         title = guide.trailTitle,
@@ -223,6 +243,110 @@ internal fun SharedTransitionScope.FieldGuidePage(
                     .padding(vertical = 14.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun LookCloserSection(
+    image: ImageBitmap,
+    details: List<PhotoDetail>,
+    onOpenDetail: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            text = "Look closer",
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onBackground,
+        )
+        details.forEachIndexed { index, detail ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { onOpenDetail(index) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DetailThumb(image, detail)
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(
+                        text = detail.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onBackground,
+                    )
+                    Text(
+                        text = "Explore this detail",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Text(
+                    text = "›",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailThumb(image: ImageBitmap, detail: PhotoDetail) {
+    Canvas(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface),
+    ) {
+        val zoom = detail.zoom.coerceAtLeast(1.4f)
+        val srcW = (image.width / zoom).roundToInt().coerceIn(1, image.width)
+        val srcH = (image.height / zoom).roundToInt().coerceIn(1, image.height)
+        val left = (detail.anchorX * image.width - srcW / 2f).roundToInt()
+            .coerceIn(0, (image.width - srcW).coerceAtLeast(0))
+        val top = (detail.anchorY * image.height - srcH / 2f).roundToInt()
+            .coerceIn(0, (image.height - srcH).coerceAtLeast(0))
+        drawImage(
+            image,
+            srcOffset = IntOffset(left, top),
+            srcSize = IntSize(srcW, srcH),
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        )
+    }
+}
+
+@Composable
+private fun PhotographerEntry(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "BEHIND THE LENS",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.secondary,
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onBackground,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        Text(
+            text = "›",
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onSurfaceVariant,
+        )
     }
 }
 
