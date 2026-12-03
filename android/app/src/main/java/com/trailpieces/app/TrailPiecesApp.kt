@@ -93,7 +93,6 @@ fun TrailPiecesApp() {
                 graph = graph,
                 tab = tab,
                 onTabSelected = { tab = it },
-                onResume = { destination = AppDestination.Journey },
                 modifier = Modifier.fillMaxSize(),
             )
             AppDestination.Journey -> JourneyScreen(

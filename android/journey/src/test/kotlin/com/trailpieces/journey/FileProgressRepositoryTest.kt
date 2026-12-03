@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class FileProgressRepositoryTest {
 
@@ -35,8 +36,11 @@ class FileProgressRepositoryTest {
 
         assertEquals(setOf(1, 3), saved.openPieces["mianyue"])
         assertEquals(setOf(1, 3), again.openPieces["mianyue"])
+        assertEquals(saved.playedAt["mianyue"], again.playedAt["mianyue"])
         assertEquals(setOf("mianyue"), finished.completedPhotoIds)
         assertEquals(emptyMap(), finished.openPieces)
+        assertEquals(emptyMap(), finished.playedAt)
+        assertTrue(finished.completedAt.getValue("mianyue") > 0L)
     }
 
     @Test

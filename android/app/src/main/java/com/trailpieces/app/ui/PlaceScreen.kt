@@ -74,12 +74,14 @@ internal fun PlaceScreen(
     placeId: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    startPhotoId: String? = null,
 ) {
     var editions by remember { mutableStateOf<List<PackageEdition>?>(null) }
     var completed by remember { mutableStateOf<Set<String>>(emptySet()) }
     var openPieces by remember { mutableStateOf<Map<String, Set<Int>>>(emptyMap()) }
+    var progressReady by remember { mutableStateOf(false) }
     var covers by remember { mutableStateOf<Map<String, File?>>(emptyMap()) }
-    var playingPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var playingPhotoId by rememberSaveable { mutableStateOf(startPhotoId) }
     var playingAlreadyDone by rememberSaveable { mutableStateOf(false) }
     val saveScope = rememberCoroutineScope()
 
@@ -94,6 +96,7 @@ internal fun PlaceScreen(
             val loaded = remote.downloadedEditions()
             completed = progress.completedPhotoIds
             openPieces = progress.openPieces
+            progressReady = true
             editions = loaded
             val photoIds = placeDetail(loaded, placeId, progress.completedPhotoIds)
                 ?.stops
@@ -105,8 +108,11 @@ internal fun PlaceScreen(
 
     val detail = editions?.let { placeDetail(it, placeId, completed) }
     val playing = detail?.stops?.firstOrNull { it.photoId == playingPhotoId }
+    fun closePuzzle() {
+        if (startPhotoId != null) onBack() else playingPhotoId = null
+    }
     BackHandler {
-        if (playingPhotoId != null) playingPhotoId = null else onBack()
+        if (playingPhotoId != null) closePuzzle() else onBack()
     }
 
     fun open(photoId: String) {
@@ -119,6 +125,9 @@ internal fun PlaceScreen(
         when {
             editions == null -> PlaceWaiting(onBack = onBack, missing = false)
             detail == null -> PlaceWaiting(onBack = onBack, missing = true)
+            startPhotoId != null && playing != null && !progressReady ->
+                PlaceWaiting(onBack = onBack, missing = false)
+            startPhotoId != null && playing != null -> Unit
             else -> PlaceJourney(
                 detail = detail,
                 covers = covers,
@@ -126,7 +135,7 @@ internal fun PlaceScreen(
                 onOpen = ::open,
             )
         }
-        if (playing != null) {
+        if (playing != null && progressReady) {
             key(playing.photoId) {
                 val place = detail
                 val edition = editions?.firstOrNull { it.id == placeId.substringBefore(':') }
@@ -143,7 +152,7 @@ internal fun PlaceScreen(
                     }
                 }
                 RevealScreen(
-                    onBack = { playingPhotoId = null },
+                    onBack = { closePuzzle() },
                     initialSceneId = playing.revealId,
                     initialPlaced = openPieces[playing.photoId].orEmpty(),
                     onLeaveProgress = { placed -> storePieces(placed.toSet()) },

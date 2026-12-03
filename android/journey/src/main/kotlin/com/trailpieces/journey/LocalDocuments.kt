@@ -8,22 +8,44 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-fun PlayerProgress.withCompletion(photoId: String): PlayerProgress {
+fun PlayerProgress.withCompletion(photoId: String, at: Long = System.currentTimeMillis()): PlayerProgress {
     val completed = if (photoId in completedPhotoIds) completedPhotoIds else completedPhotoIds + photoId
-    val open = if (photoId in openPieces) openPieces - photoId else openPieces
-    if (completed == completedPhotoIds && open == openPieces) return this
-    return copy(completedPhotoIds = completed, openPieces = open)
+    val open = openPieces - photoId
+    val played = playedAt - photoId
+    val finishedAt = if (photoId in completedAt) completedAt else completedAt + (photoId to at)
+    if (
+        completed == completedPhotoIds &&
+        open == openPieces &&
+        played == playedAt &&
+        finishedAt == completedAt
+    ) {
+        return this
+    }
+    return copy(
+        completedPhotoIds = completed,
+        openPieces = open,
+        playedAt = played,
+        completedAt = finishedAt,
+    )
 }
 
-/** Remembers a puzzle the player left with at least one piece home. An empty set clears it. */
-fun PlayerProgress.withOpenPieces(photoId: String, pieceIds: Set<Int>): PlayerProgress {
-    if (photoId in completedPhotoIds) {
-        if (photoId !in openPieces) return this
-        return copy(openPieces = openPieces - photoId)
+/**
+ * Remembers a puzzle the player left with at least one piece home.
+ * An empty set clears it. The same pieces saved again still move [playedAt] forward.
+ */
+fun PlayerProgress.withOpenPieces(
+    photoId: String,
+    pieceIds: Set<Int>,
+    at: Long = System.currentTimeMillis(),
+): PlayerProgress {
+    if (photoId in completedPhotoIds || pieceIds.isEmpty()) {
+        if (photoId !in openPieces && photoId !in playedAt) return this
+        return copy(openPieces = openPieces - photoId, playedAt = playedAt - photoId)
     }
-    val open = if (pieceIds.isEmpty()) openPieces - photoId else openPieces + (photoId to pieceIds)
-    if (open == openPieces) return this
-    return copy(openPieces = open)
+    val open = openPieces + (photoId to pieceIds)
+    val played = playedAt + (photoId to at)
+    if (open == openPieces && played == playedAt) return this
+    return copy(openPieces = open, playedAt = played)
 }
 
 object PlayerJson {
@@ -75,10 +97,13 @@ object ProgressJson {
                 add(id)
             }
         }
+        val openPieces = parseOpenPieces(root.optJSONObject("openPieces"))
         return PlayerProgress(
             playerId = playerId,
             completedPhotoIds = completed,
-            openPieces = parseOpenPieces(root.optJSONObject("openPieces")),
+            openPieces = openPieces,
+            playedAt = parseTimes(root.optJSONObject("playedAt")).filterKeys { it in openPieces },
+            completedAt = parseTimes(root.optJSONObject("completedAt")).filterKeys { it in completed },
         )
     }
 
@@ -96,7 +121,29 @@ object ProgressJson {
             .put("playerId", progress.playerId)
             .put("completedPhotoIds", ids)
             .put("openPieces", open)
+            .put("playedAt", timesJson(progress.playedAt))
+            .put("completedAt", timesJson(progress.completedAt))
             .toString(2)
+    }
+
+    private fun timesJson(times: Map<String, Long>): JSONObject {
+        val raw = JSONObject()
+        times.keys.sorted().forEach { photoId -> raw.put(photoId, times.getValue(photoId)) }
+        return raw
+    }
+
+    private fun parseTimes(raw: JSONObject?): Map<String, Long> {
+        if (raw == null) return emptyMap()
+        val parsed = linkedMapOf<String, Long>()
+        val names = raw.keys()
+        while (names.hasNext()) {
+            val photoId = names.next().trim()
+            if (photoId.isEmpty()) throw CatalogFormatException("Progress lists an empty photo id")
+            val value = raw.opt(photoId)
+            if (value !is Number) throw CatalogFormatException("Progress time for $photoId must be a number")
+            parsed[photoId] = value.toLong()
+        }
+        return parsed
     }
 
     private fun parseOpenPieces(raw: JSONObject?): Map<String, Set<Int>> {

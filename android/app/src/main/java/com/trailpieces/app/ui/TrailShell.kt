@@ -1,13 +1,10 @@
 package com.trailpieces.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,24 +12,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -51,20 +46,28 @@ internal fun TrailShell(
     graph: JourneyGraph,
     tab: ShellTab,
     onTabSelected: (ShellTab) -> Unit,
-    onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var placeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var playPlace by rememberSaveable { mutableStateOf<String?>(null) }
+    var playPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    var playReveal by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(tab) {
         if (tab != ShellTab.Explore) placeId = null
     }
     val openPlaceId = placeId?.takeIf { tab == ShellTab.Explore && it.isNotEmpty() }
+    val playing = playPhoto != null && playReveal != null
+    fun closePlay() {
+        playPlace = null
+        playPhoto = null
+        playReveal = null
+    }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (openPlaceId == null) {
+            if (openPlaceId == null && !playing) {
                 TrailBottomBar(
                     selected = tab,
                     onSelected = onTabSelected,
@@ -77,7 +80,28 @@ internal fun TrailShell(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            if (openPlaceId != null) {
+            if (playing) {
+                key(playPlace, playPhoto) {
+                    val photoId = playPhoto
+                    val revealId = playReveal
+                    val place = playPlace
+                    if (photoId != null && revealId != null && place != null) {
+                        PlaceScreen(
+                            graph = graph,
+                            placeId = place,
+                            startPhotoId = photoId,
+                            onBack = ::closePlay,
+                        )
+                    } else if (photoId != null && revealId != null) {
+                        LoosePuzzle(
+                            graph = graph,
+                            photoId = photoId,
+                            revealId = revealId,
+                            onBack = ::closePlay,
+                        )
+                    }
+                }
+            } else if (openPlaceId != null) {
                 key(openPlaceId) {
                     PlaceScreen(
                         graph = graph,
@@ -87,7 +111,14 @@ internal fun TrailShell(
                 }
             } else {
                 when (tab) {
-                    ShellTab.Home -> HomePage(onResume = onResume)
+                    ShellTab.Home -> HomePage(
+                        graph = graph,
+                        onPlay = { place, photo, reveal ->
+                            playPlace = place
+                            playPhoto = photo
+                            playReveal = reveal
+                        },
+                    )
                     ShellTab.Explore -> ExplorePage(
                         graph = graph,
                         onOpenPlace = { placeId = it },
@@ -103,127 +134,28 @@ internal fun TrailShell(
     }
 }
 
-/** Placeholder home. Resume opens the existing journey until trail content is designed. */
 @Composable
-private fun HomePage(onResume: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(top = 12.dp, bottom = 28.dp),
-    ) {
-        Text(
-            text = "TRAIL PIECES",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = "Take a little escape.",
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        TrailPhoto(
-            resId = R.drawable.home_hero,
-            contentDescription = null,
-            modifier = Modifier
-                .padding(top = 16.dp)
-                .fillMaxWidth()
-                .aspectRatio(1.78f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface),
-        )
-        Text(
-            text = "CONTINUE EXPLORING",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 22.dp),
-        )
-        Text(
-            text = "Before the First Light",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        ProgressTrack(
-            fraction = PlaceholderProgress,
-            modifier = Modifier.padding(top = 12.dp),
-        )
-        TrailPillButton(
-            text = "Resume puzzle",
-            onClick = onResume,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Text(
-            text = "Somewhere to wander",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 28.dp),
-        )
-        Row(
-            modifier = Modifier.padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            PlaceCard(
-                resId = R.drawable.home_alishan,
-                name = "Alishan",
-                modifier = Modifier.weight(1f),
-            )
-            PlaceCard(
-                resId = R.drawable.home_mianyue_line,
-                name = "Mianyue Line",
-                modifier = Modifier.weight(1f),
-            )
+private fun LoosePuzzle(
+    graph: JourneyGraph,
+    photoId: String,
+    revealId: String,
+    onBack: () -> Unit,
+) {
+    var placed by remember { mutableStateOf<Set<Int>?>(null) }
+    LaunchedEffect(photoId) {
+        placed = graph.progress.load().openPieces[photoId].orEmpty()
+    }
+    val ready = placed
+    if (ready == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
-    }
-}
-
-private const val PlaceholderProgress = 0.38f
-
-@Composable
-private fun ProgressTrack(
-    fraction: Float,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(4.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surface),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-    }
-}
-
-@Composable
-private fun PlaceCard(
-    resId: Int,
-    name: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        TrailPhoto(
-            resId = resId,
-            contentDescription = name,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.8f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface),
-        )
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 8.dp),
+    } else {
+        com.trailpieces.app.layers.v3.RevealScreen(
+            onBack = onBack,
+            initialSceneId = revealId,
+            initialPlaced = ready,
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

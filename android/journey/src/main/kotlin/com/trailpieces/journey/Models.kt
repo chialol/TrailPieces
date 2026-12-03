@@ -69,6 +69,10 @@ data class PlayerProgress(
     val completedPhotoIds: Set<String>,
     /** Piece ids already home for a photo the player left unfinished. */
     val openPieces: Map<String, Set<Int>> = emptyMap(),
+    /** When those pieces were last saved. Opening a puzzle without placing one does not count. */
+    val playedAt: Map<String, Long> = emptyMap(),
+    /** When a photograph was first completed. */
+    val completedAt: Map<String, Long> = emptyMap(),
 )
 
 /** Resume point for a trail screen: the first stop not yet collected, in walk order. */
