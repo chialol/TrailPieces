@@ -77,6 +77,7 @@ internal fun PlaceScreen(
 ) {
     var editions by remember { mutableStateOf<List<PackageEdition>?>(null) }
     var completed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var openPieces by remember { mutableStateOf<Map<String, Set<Int>>>(emptyMap()) }
     var covers by remember { mutableStateOf<Map<String, File?>>(emptyMap()) }
     var playingPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
     var playingAlreadyDone by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +93,7 @@ internal fun PlaceScreen(
             val progress = graph.progress.load()
             val loaded = remote.downloadedEditions()
             completed = progress.completedPhotoIds
+            openPieces = progress.openPieces
             editions = loaded
             val photoIds = placeDetail(loaded, placeId, progress.completedPhotoIds)
                 ?.stops
@@ -135,9 +137,17 @@ internal fun PlaceScreen(
                     listOf(it.title, it.eyebrow).filter { part -> part.isNotBlank() }.distinct().joinToString(" · ")
                 }.orEmpty()
                 val person = catalogPhoto?.let { graph.remote?.photographer(it.photographerId) }
+                fun storePieces(placed: Set<Int>) {
+                    saveScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        openPieces = graph.progress.saveOpenPieces(playing.photoId, placed).openPieces
+                    }
+                }
                 RevealScreen(
                     onBack = { playingPhotoId = null },
                     initialSceneId = playing.revealId,
+                    initialPlaced = openPieces[playing.photoId].orEmpty(),
+                    onLeaveProgress = { placed -> storePieces(placed.toSet()) },
+                    onReplayStarted = { storePieces(emptySet()) },
                     startCompleted = playingAlreadyDone,
                     ending = place?.let { RevealEnding(playing.title, location) },
                     lens = person?.let {

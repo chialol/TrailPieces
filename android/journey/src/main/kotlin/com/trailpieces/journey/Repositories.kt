@@ -34,6 +34,9 @@ interface RemoteContent {
 interface ProgressRepository {
     suspend fun load(): PlayerProgress
     suspend fun recordCompletion(photoId: String): PlayerProgress
+
+    /** Stores pieces already placed, or clears them when [pieceIds] is empty. */
+    suspend fun saveOpenPieces(photoId: String, pieceIds: Set<Int>): PlayerProgress
 }
 
 interface PlayerRepository {

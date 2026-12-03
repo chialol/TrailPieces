@@ -107,6 +107,15 @@ class RevealSession(
         _placed.clear()
         pieces.forEach { _placed.add(it.id) }
     }
+
+    /** Puts saved pieces back on the plate. Unknown ids are ignored. */
+    fun restorePlaced(ids: Collection<Int>) {
+        if (ids.isEmpty()) return
+        val known = pieces.map { it.id }.toSet()
+        ids.forEach { id ->
+            if (id in known && id !in _placed) _placed.add(id)
+        }
+    }
 }
 
 /**

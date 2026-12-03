@@ -9,8 +9,21 @@ import java.io.File
 import java.util.UUID
 
 fun PlayerProgress.withCompletion(photoId: String): PlayerProgress {
-    if (photoId in completedPhotoIds) return this
-    return copy(completedPhotoIds = completedPhotoIds + photoId)
+    val completed = if (photoId in completedPhotoIds) completedPhotoIds else completedPhotoIds + photoId
+    val open = if (photoId in openPieces) openPieces - photoId else openPieces
+    if (completed == completedPhotoIds && open == openPieces) return this
+    return copy(completedPhotoIds = completed, openPieces = open)
+}
+
+/** Remembers a puzzle the player left with at least one piece home. An empty set clears it. */
+fun PlayerProgress.withOpenPieces(photoId: String, pieceIds: Set<Int>): PlayerProgress {
+    if (photoId in completedPhotoIds) {
+        if (photoId !in openPieces) return this
+        return copy(openPieces = openPieces - photoId)
+    }
+    val open = if (pieceIds.isEmpty()) openPieces - photoId else openPieces + (photoId to pieceIds)
+    if (open == openPieces) return this
+    return copy(openPieces = open)
 }
 
 object PlayerJson {
@@ -62,17 +75,48 @@ object ProgressJson {
                 add(id)
             }
         }
-        return PlayerProgress(playerId = playerId, completedPhotoIds = completed)
+        return PlayerProgress(
+            playerId = playerId,
+            completedPhotoIds = completed,
+            openPieces = parseOpenPieces(root.optJSONObject("openPieces")),
+        )
     }
 
     fun write(progress: PlayerProgress): String {
         val ids = JSONArray()
         progress.completedPhotoIds.sorted().forEach { ids.put(it) }
+        val open = JSONObject()
+        progress.openPieces.keys.sorted().forEach { photoId ->
+            val pieces = JSONArray()
+            progress.openPieces.getValue(photoId).sorted().forEach { pieces.put(it) }
+            if (pieces.length() > 0) open.put(photoId, pieces)
+        }
         return JSONObject()
             .put("version", VERSION)
             .put("playerId", progress.playerId)
             .put("completedPhotoIds", ids)
+            .put("openPieces", open)
             .toString(2)
+    }
+
+    private fun parseOpenPieces(raw: JSONObject?): Map<String, Set<Int>> {
+        if (raw == null) return emptyMap()
+        val parsed = linkedMapOf<String, Set<Int>>()
+        val names = raw.keys()
+        while (names.hasNext()) {
+            val photoId = names.next().trim()
+            if (photoId.isEmpty()) throw CatalogFormatException("Progress lists an empty photo id")
+            val pieces = raw.optJSONArray(photoId)
+                ?: throw CatalogFormatException("Progress pieces for $photoId must be a list")
+            val ids = buildSet {
+                for (index in 0 until pieces.length()) {
+                    if (pieces.isNull(index)) throw CatalogFormatException("Progress lists an empty piece")
+                    add(pieces.getInt(index))
+                }
+            }
+            if (ids.isNotEmpty()) parsed[photoId] = ids
+        }
+        return parsed
     }
 }
 
@@ -107,11 +151,18 @@ class FileProgressRepository(
     override suspend fun load(): PlayerProgress = synchronized(lock) { cachedOrRead() }
 
     override suspend fun recordCompletion(photoId: String): PlayerProgress = synchronized(lock) {
-        val next = cachedOrRead().withCompletion(photoId)
+        write(cachedOrRead().withCompletion(photoId))
+    }
+
+    override suspend fun saveOpenPieces(photoId: String, pieceIds: Set<Int>): PlayerProgress = synchronized(lock) {
+        write(cachedOrRead().withOpenPieces(photoId, pieceIds))
+    }
+
+    private fun write(next: PlayerProgress): PlayerProgress {
         memory = next
         file.parentFile?.mkdirs()
         file.writeText(ProgressJson.write(next))
-        next
+        return next
     }
 
     private fun cachedOrRead(): PlayerProgress {

@@ -67,6 +67,8 @@ data class Player(
 data class PlayerProgress(
     val playerId: String,
     val completedPhotoIds: Set<String>,
+    /** Piece ids already home for a photo the player left unfinished. */
+    val openPieces: Map<String, Set<Int>> = emptyMap(),
 )
 
 /** Resume point for a trail screen: the first stop not yet collected, in walk order. */

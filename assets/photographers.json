@@ -4,10 +4,10 @@
   "photographers": [
     {
       "id": "photographer-001",
-      "displayName": "Your Name",
+      "displayName": "Ben Lee",
       "tagline": "Nature, landscapes and quiet discoveries.",
-      "bio": "I photograph landscapes, wildlife and places where nature slowly reclaims what people leave behind.",
-      "personalNote": "Photography gives me a reason to slow down, look a little closer, and notice things I might otherwise walk past. Through Trail Pieces, I hope to share some of those moments with you.",
+      "bio": "I enjoy exploring places that are a little off the beaten path, usually with a camera in hand. I'm particularly interested in landscapes, wildlife, abandoned railways, and places where nature and human history intersect. Often, it's learning about a place that makes photographing it all the more interesting.",
+      "personalNote": "One of the things I enjoy about traveling is discovering places I didn't previously know much about, and then learning about their history, geography, or wildlife. I wanted to bring some of that experience into Trail Pieces, while making it something fun and relaxing to play.",
       "specialties": [
         "Landscape",
         "Nature",

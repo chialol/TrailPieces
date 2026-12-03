@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,7 +45,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -153,6 +157,10 @@ fun RevealScreen(
     onCompleted: () -> Unit = {},
     onPresentationSettled: () -> Unit = {},
     onReplayStarted: () -> Unit = {},
+    /** Piece ids already home from a previous visit. Ignored once the photo is complete. */
+    initialPlaced: Set<Int> = emptySet(),
+    /** Called with the placed piece ids before leaving an unfinished puzzle. */
+    onLeaveProgress: (List<Int>) -> Unit = {},
     startCompleted: Boolean = false,
     /** Pieces are already home. Play the gloss, zoom out, then the reading band. */
     celebrate: Boolean = false,
@@ -191,6 +199,8 @@ fun RevealScreen(
                     onCompleted = onCompleted,
                     onPresentationSettled = onPresentationSettled,
                     onReplayStarted = onReplayStarted,
+                    initialPlaced = initialPlaced,
+                    onLeaveProgress = onLeaveProgress,
                     startCompleted = startCompleted,
                     celebrate = celebrate,
                     readingBand = readingBand,
@@ -342,6 +352,8 @@ private fun RevealPlayfield(
     onCompleted: () -> Unit,
     onPresentationSettled: () -> Unit,
     onReplayStarted: () -> Unit,
+    initialPlaced: Set<Int>,
+    onLeaveProgress: (List<Int>) -> Unit,
     startCompleted: Boolean,
     celebrate: Boolean,
     readingBand: Boolean,
@@ -392,6 +404,8 @@ private fun RevealPlayfield(
                 epoch++
             },
             onCompleted = onCompleted,
+            initialPlaced = if (epoch == 0) initialPlaced else emptySet(),
+            onLeaveProgress = onLeaveProgress,
             onPresentationSettled = onPresentationSettled,
             startCompleted = showFinished,
             celebrate = celebrateRound,
@@ -416,6 +430,8 @@ private fun RevealRound(
     onBack: () -> Unit,
     onReplay: () -> Unit,
     onCompleted: () -> Unit,
+    initialPlaced: Set<Int>,
+    onLeaveProgress: (List<Int>) -> Unit,
     onPresentationSettled: () -> Unit,
     startCompleted: Boolean,
     celebrate: Boolean,
@@ -426,7 +442,9 @@ private fun RevealRound(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val session = remember {
-        RevealSession(scene).also { if (startCompleted || celebrate) it.restoreComplete() }
+        RevealSession(scene).also {
+            if (startCompleted || celebrate) it.restoreComplete() else it.restorePlaced(initialPlaced)
+        }
     }
     session.feedback = feedback
     if (feedback is PieceReward) {
@@ -699,6 +717,14 @@ private fun RevealRound(
     LaunchedEffect(profile) {
         if (profile == null) lensOpen = false
     }
+    fun leaveWithProgress() {
+        if (!startCompleted && !session.isComplete && session.placedCount > 0) {
+            onLeaveProgress(session.placedIds.toList())
+        }
+        onBack()
+    }
+    val overlayOpen = storyOpen || openedPhoto != null || lensOpen
+    BackHandler(enabled = !overlayOpen) { leaveWithProgress() }
     BackHandler(enabled = storyOpen && openedPhoto == null && !lensOpen) { storyOpen = false }
 
     SharedTransitionLayout(modifier.fillMaxSize()) {
@@ -719,7 +745,7 @@ private fun RevealRound(
                 total = session.pieces.size,
                 barAlpha = maxOf(finale.chrome.value, finale.card.value) * revealRest,
                 progressAlpha = finale.chrome.value * (1f - finale.card.value),
-                onBack = onBack,
+                onBack = { leaveWithProgress() },
                 onReplay = onReplay,
             )
 
@@ -1256,16 +1282,17 @@ private fun PieceTray(
 ) {
     Column(
         Modifier
+            .fillMaxWidth()
+            .systemGestureExclusion()
+            .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
+            .padding(horizontal = 16.dp)
             .graphicsLayer { this.alpha = alpha.coerceIn(0f, 1f) }
             .height(TrayBlock * heightScale.coerceIn(0f, 1f))
-            .clipToBounds()
-            .fillMaxWidth(),
+            .clipToBounds(),
     ) {
         if (heightScale > 0.4f) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1509,9 +1536,7 @@ private fun WaitingRow(
     val selectedId = session.inspected?.id
     val draggingId = drag.pieceId
     Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(end = 12.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

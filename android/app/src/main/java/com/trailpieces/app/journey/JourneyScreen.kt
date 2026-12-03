@@ -146,6 +146,12 @@ private class WalkSession(initial: PlayerProgress) {
             graph.remote?.reevaluate()
         }
     }
+
+    fun savePlaced(graph: JourneyGraph, saveScope: CoroutineScope, photoId: String, placed: Set<Int>) {
+        saveScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            progress = graph.progress.saveOpenPieces(photoId, placed)
+        }
+    }
 }
 
 @Composable
@@ -348,9 +354,16 @@ private fun JourneyReady(
                                 }
                             },
                             readingBand = true,
+                            initialPlaced = session.progress.openPieces[photo.id].orEmpty(),
+                            onLeaveProgress = { placed ->
+                                session.savePlaced(graph, saveScope, photo.id, placed.toSet())
+                            },
                             onCompleted = { session.onPhotoCompleted(catalog, graph, saveScope) },
                             onPresentationSettled = { session.panelReady = true },
-                            onReplayStarted = { session.panelReady = false },
+                            onReplayStarted = {
+                                session.panelReady = false
+                                session.savePlaced(graph, saveScope, photo.id, emptySet())
+                            },
                             footer = {
                                 val shown = session.offer?.takeIf {
                                     session.panelReady && session.offerPhotoId == photo.id

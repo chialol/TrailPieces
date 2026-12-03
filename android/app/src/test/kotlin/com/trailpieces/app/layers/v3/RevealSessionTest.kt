@@ -159,6 +159,14 @@ class RevealSessionTest {
     }
 
     @Test
+    fun savedPiecesComeBackHome() {
+        val session = RevealSession(scene())
+        session.restorePlaced(setOf(1, 99))
+        assertEquals(listOf(1), session.placedIds)
+        assertEquals(false, session.isComplete)
+    }
+
+    @Test
     fun aSecondDragDoesNotStealThePiece() {
         val session = RevealSession(scene())
         session.startDrag(2)

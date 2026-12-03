@@ -22,4 +22,35 @@ class FileProgressRepositoryTest {
         assertEquals(first.playerId, loaded.playerId)
         assertEquals(players.current().id, loaded.playerId)
     }
+
+    @Test
+    fun anUnfinishedPuzzleIsRestoredAndAFinishedOneForgetsItsPieces() = runBlocking {
+        val dir = Files.createTempDirectory("journey").toFile()
+        val players = FilePlayerRepository(dir.resolve("player.json"))
+        val progress = FileProgressRepository(dir.resolve("progress.json"), players)
+
+        val saved = progress.saveOpenPieces("mianyue", setOf(3, 1))
+        val again = FileProgressRepository(dir.resolve("progress.json"), players).load()
+        val finished = progress.recordCompletion("mianyue")
+
+        assertEquals(setOf(1, 3), saved.openPieces["mianyue"])
+        assertEquals(setOf(1, 3), again.openPieces["mianyue"])
+        assertEquals(setOf("mianyue"), finished.completedPhotoIds)
+        assertEquals(emptyMap(), finished.openPieces)
+    }
+
+    @Test
+    fun progressWrittenBeforeOpenPiecesStillLoads() {
+        val parsed = ProgressJson.parse(
+            """
+            {
+              "version": 1,
+              "playerId": "player",
+              "completedPhotoIds": ["alishan"]
+            }
+            """.trimIndent(),
+        )
+        assertEquals(setOf("alishan"), parsed.completedPhotoIds)
+        assertEquals(emptyMap(), parsed.openPieces)
+    }
 }
